@@ -15,6 +15,7 @@ import Login from "./pages/customer/Login";
 import ProtectedRoute from "./components/ProtectedRoute";
 import ProviderDashboard from "./pages/provider/ProviderDashboard";
 import AdminDashboard from "./pages/admin/AdminDashboard";
+import NotFound from "./pages/NotFound";
 
 function App() {
 
@@ -80,6 +81,8 @@ function App() {
     </ProtectedRoute>
   }
 />
+
+<Route path="*" element={<NotFound />} />
 
 <Route
   path="/admin/dashboard"

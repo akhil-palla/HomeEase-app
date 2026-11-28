@@ -1149,3 +1149,83 @@ a {
     flex-direction: column;
   }
 }
+
+/* DAY 6 - REUSABLE FEEDBACK STATES */
+
+.feedback-state {
+  text-align: center;
+  padding: 45px 20px;
+  margin: 20px auto;
+  max-width: 550px;
+  background: white;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+}
+
+.feedback-icon {
+  font-size: 38px;
+  margin-bottom: 12px;
+}
+
+.feedback-state h3 {
+  color: #172554;
+  margin-bottom: 8px;
+}
+
+.feedback-state p {
+  color: #64748b;
+  line-height: 1.6;
+}
+
+.feedback-state button {
+  border: none;
+  background: #2563eb;
+  color: white;
+  padding: 10px 18px;
+  border-radius: 7px;
+  cursor: pointer;
+  margin-top: 12px;
+}
+
+/* DAY 6 - NOT FOUND PAGE */
+
+.not-found-page {
+  min-height: 65vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 30px 20px;
+}
+
+.not-found-page h1 {
+  font-size: clamp(65px, 12vw, 110px);
+  color: #2563eb;
+  margin: 0;
+}
+
+.not-found-page h2 {
+  color: #172554;
+  margin: 10px 0;
+}
+
+.not-found-page p {
+  color: #64748b;
+  max-width: 450px;
+  line-height: 1.6;
+}
+
+.not-found-button {
+  display: inline-block;
+  margin-top: 15px;
+  background: #2563eb;
+  color: white;
+  text-decoration: none;
+  padding: 12px 20px;
+  border-radius: 7px;
+}
+
+.not-found-button:hover {
+  background: #1d4ed8;
+}
