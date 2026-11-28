@@ -13,6 +13,8 @@ import Booking from "./pages/customer/Booking";
 import Register from "./pages/customer/Register";
 import Login from "./pages/customer/Login";
 import ProtectedRoute from "./components/ProtectedRoute";
+import ProviderDashboard from "./pages/provider/ProviderDashboard";
+import AdminDashboard from "./pages/admin/AdminDashboard";
 
 function App() {
 
@@ -69,6 +71,24 @@ function App() {
             </ProtectedRoute>
           }
         />
+
+        <Route
+  path="/provider/dashboard"
+  element={
+    <ProtectedRoute allowedRoles={["Provider"]}>
+      <ProviderDashboard />
+    </ProtectedRoute>
+  }
+/>
+
+<Route
+  path="/admin/dashboard"
+  element={
+    <ProtectedRoute allowedRoles={["Admin"]}>
+      <AdminDashboard />
+    </ProtectedRoute>
+  }
+/>
 
       </Routes>
 

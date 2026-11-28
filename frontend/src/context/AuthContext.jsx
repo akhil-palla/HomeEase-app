@@ -5,7 +5,24 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(null);
-  const [demoUsers, setDemoUsers] = useState([]);
+  const [demoUsers, setDemoUsers] = useState([
+  {
+    id: "demo-provider",
+    fullName: "Arjun Kumar",
+    email: "provider@homeease.demo",
+    phone: "9876543210",
+    role: "Provider",
+    demoPassword: "Provider@123",
+  },
+  {
+    id: "demo-admin",
+    fullName: "HomeEase Admin",
+    email: "admin@homeease.demo",
+    phone: "9999999999",
+    role: "Admin",
+    demoPassword: "Admin@123",
+  },
+]);
 
   function registerUser(userData) {
     // Normalize email before checking

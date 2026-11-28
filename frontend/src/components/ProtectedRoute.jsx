@@ -1,7 +1,7 @@
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
-function ProtectedRoute({ children }) {
+function ProtectedRoute({ children, allowedRoles = [] }) {
   const { currentUser } = useAuth();
   const location = useLocation();
 
@@ -13,6 +13,13 @@ function ProtectedRoute({ children }) {
         state={{ from: location }}
       />
     );
+  }
+
+  if (
+    allowedRoles.length > 0 &&
+    !allowedRoles.includes(currentUser.role)
+  ) {
+    return <Navigate to="/" replace />;
   }
 
   return children;
