@@ -1,7 +1,7 @@
 
 import { useState, useEffect } from "react";
 
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useSearchParams } from "react-router-dom";
 
 import { services } from "../../data/services";
 import { categories } from "../../data/categories";
@@ -13,10 +13,11 @@ function Services() {
   // Get category from URL, if available
 
   const { categorySlug } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   // Search state
 
-  const [searchTerm, setSearchTerm] = useState("");
+  const searchTerm = searchParams.get("search") || "";
 
   // Category filter state
 
@@ -54,8 +55,8 @@ function Services() {
 
   function clearFilters() {
 
-    setSearchTerm("");
     setSelectedCategory("all");
+    setSearchParams({});
 
   }
 
@@ -109,9 +110,13 @@ function Services() {
                   className="form-control filter-input"
                   placeholder="Search AC repair, cleaning..."
                   value={searchTerm}
-                  onChange={(event) =>
-                    setSearchTerm(event.target.value)
-                  }
+                  onChange={(event) => {
+                    const query = event.target.value;
+                    setSearchParams(
+                      query ? { search: query } : {},
+                      { replace: true }
+                    );
+                  }}
                 />
 
               </div>
