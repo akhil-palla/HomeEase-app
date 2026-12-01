@@ -128,15 +128,32 @@ function Home() {
                   starts with <span>HomeEase.</span>
                 </h1>
                 <p>
-                  From a sparkling clean to the little fixes, find home
-                  services that fit your day.
+                  Find cleaning, repairs and everyday home services in one
+                  place. Search the catalogue to get started.
                 </p>
+                <form
+                  method="get"
+                  action="/services"
+                  className="hero-search"
+                  role="search"
+                >
+                  <label className="visually-hidden" htmlFor="home-service-search">
+                    Search home services
+                  </label>
+                  <input
+                    id="home-service-search"
+                    type="search"
+                    name="search"
+                    placeholder="Try cleaning, AC repair, plumbing..."
+                  />
+                  <button type="submit">Search</button>
+                </form>
                 <div className="hero-actions">
-                  <Link to="/services/home-cleaning" className="home-primary-button">
-                    Explore cleaning
+                  <Link to="/services" className="home-primary-button">
+                    Explore Services
                   </Link>
-                  <Link to="/services" className="hero-secondary-link">
-                    Browse all services
+                  <Link to="/#services" className="hero-secondary-link">
+                    Book a Service
                     <span aria-hidden="true">→</span>
                   </Link>
                 </div>

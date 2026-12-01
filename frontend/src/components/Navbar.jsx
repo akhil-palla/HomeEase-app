@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useServiceArea } from "../context/ServiceAreaContext";
@@ -20,6 +20,12 @@ function Navbar() {
     ? dashboardPathByRole[currentUser.role]
     : null;
   const isDashboard = dashboardPath === location.pathname;
+
+  useEffect(() => {
+    if (!selectedLocation && serviceAreas.includes("Hyderabad")) {
+      setSelectedLocation("Hyderabad");
+    }
+  }, [selectedLocation, setSelectedLocation]);
 
   if (isDashboard) {
     return (
