@@ -1728,6 +1728,20 @@ a {
   font-size: 12px;
 }
 
+.home-location-note,
+.service-area-note {
+  color: #5a378f;
+  font-size: 13px;
+}
+
+.home-location-note {
+  margin: -10px 0 20px;
+}
+
+.service-area-note {
+  margin: 0;
+}
+
 .home-popular-card {
   overflow: hidden;
   border: 1px solid #ebe7f0;

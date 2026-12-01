@@ -1,18 +1,25 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useServiceArea } from "../context/ServiceAreaContext";
+import { serviceAreas } from "../data/serviceAreas";
 
 function Navbar() {
   const { currentUser, logoutUser } = useAuth();
+  const { selectedLocation, setSelectedLocation } = useServiceArea();
   const location = useLocation();
   const navigate = useNavigate();
-  const [selectedLocation, setSelectedLocation] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const isDashboard = [
-    "/provider/dashboard",
-    "/admin/dashboard",
-  ].includes(location.pathname);
+  const dashboardPathByRole = {
+    Customer: "/customer/dashboard",
+    Provider: "/provider/dashboard",
+    Admin: "/admin/dashboard",
+  };
+  const dashboardPath = currentUser
+    ? dashboardPathByRole[currentUser.role]
+    : null;
+  const isDashboard = dashboardPath === location.pathname;
 
   if (isDashboard) {
     return (
@@ -42,11 +49,16 @@ function Navbar() {
               <li className="nav-item">
                 <Link className="nav-link" to="/services">Services</Link>
               </li>
+              {dashboardPath && (
+                <li className="nav-item">
+                  <Link className="nav-link" to={dashboardPath}>Dashboard</Link>
+                </li>
+              )}
               <li className="nav-item">
-                <a className="nav-link" href="#about">About Us</a>
+                <Link className="nav-link" to="/#about">About Us</Link>
               </li>
               <li className="nav-item">
-                <a className="nav-link" href="#contact">Contact</a>
+                <Link className="nav-link" to="/#contact">Contact</Link>
               </li>
               {currentUser ? (
                 <li className="nav-item">
@@ -141,12 +153,9 @@ function Navbar() {
               className="he-location-select"
             >
               <option value="" disabled>Select location</option>
-              <option value="Delhi NCR">Delhi NCR</option>
-              <option value="Mumbai">Mumbai</option>
-              <option value="Bengaluru">Bengaluru</option>
-              <option value="Hyderabad">Hyderabad</option>
-              <option value="Chennai">Chennai</option>
-              <option value="Pune">Pune</option>
+              {serviceAreas.map((area) => (
+                <option key={area} value={area}>{area}</option>
+              ))}
             </select>
           </div>
 
@@ -173,8 +182,13 @@ function Navbar() {
           <div className="he-navbar-links">
             <Link to="/" className="he-nav-link" onClick={closeMenu}>Home</Link>
             <Link to="/services" className="he-nav-link" onClick={closeMenu}>Services</Link>
-            <a href="/#about" className="he-nav-link" onClick={closeMenu}>About</a>
-            <a href="/#contact" className="he-nav-link" onClick={closeMenu}>Contact</a>
+            {dashboardPath && (
+              <Link to={dashboardPath} className="he-nav-link" onClick={closeMenu}>
+                Dashboard
+              </Link>
+            )}
+            <Link to="/#about" className="he-nav-link" onClick={closeMenu}>About</Link>
+            <Link to="/#contact" className="he-nav-link" onClick={closeMenu}>Contact</Link>
             {currentUser ? (
               <div className="he-account-actions">
                 <span className="he-user-greeting">Hi, {currentUser.fullName}</span>

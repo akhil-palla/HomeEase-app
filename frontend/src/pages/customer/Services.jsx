@@ -1,63 +1,42 @@
 
-import { useState, useEffect } from "react";
-
-import { useParams, Link, useSearchParams } from "react-router-dom";
+import { useParams, Link, useSearchParams, useNavigate } from "react-router-dom";
 
 import { services } from "../../data/services";
 import { categories } from "../../data/categories";
 
 import ServiceListingCard from "../../components/ServiceListingCard";
+import { useServiceArea } from "../../context/ServiceAreaContext";
 
 function Services() {
-
-  // Get category from URL, if available
-
   const { categorySlug } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
-
-  // Search state
-
+  const navigate = useNavigate();
+  const { selectedLocation } = useServiceArea();
   const searchTerm = searchParams.get("search") || "";
-
-  // Category filter state
-
-  const [selectedCategory, setSelectedCategory] = useState(
-    categorySlug || "all"                                                                                        
-  );
-                                                                                                                                                                                                                                     
-  useEffect(() => {
-
-  setSelectedCategory(categorySlug || "all");
-                                                                                                                                                                          
-}, [categorySlug]);
-
-  // Filter services
+  const selectedCategory = categorySlug || "all";
 
   const filteredServices = services.filter((service) => {
-
     const matchesSearch =
       service.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       service.description.toLowerCase().includes(searchTerm.toLowerCase());
-
     const matchesCategory =
       selectedCategory === "all" ||
       service.categorySlug === selectedCategory;
 
-    return (
-      service.active &&
-      matchesSearch &&
-      matchesCategory
-    );
-
+    return service.active && matchesSearch && matchesCategory;
   });
 
-  // Clear filters
-
   function clearFilters() {
+    navigate("/services");
+  }
 
-    setSelectedCategory("all");
-    setSearchParams({});
+  function handleCategoryChange(nextCategory) {
+    const pathname = nextCategory === "all"
+      ? "/services"
+      : `/services/${nextCategory}`;
+    const query = searchParams.toString();
 
+    navigate(query ? `${pathname}?${query}` : pathname);
   }
 
   return (
@@ -75,6 +54,12 @@ function Services() {
           <p>
             Find trusted professionals for your home needs.
           </p>
+          {selectedLocation && (
+            <p className="service-area-note" role="status">
+              Selected service area: <strong>{selectedLocation}</strong>.
+              The demo catalogue is not filtered by city availability.
+            </p>
+          )}
 
           <div className="breadcrumb-area">
             <Link to="/">Home</Link>
@@ -134,7 +119,7 @@ function Services() {
                   className="form-select filter-input"
                   value={selectedCategory}
                   onChange={(event) =>
-                    setSelectedCategory(event.target.value)
+                    handleCategoryChange(event.target.value)
                   }
                 >
 

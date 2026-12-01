@@ -1,9 +1,11 @@
 
-import { Link } from "react-router-dom";
+import { useEffect } from "react";
+import { Link, useLocation } from "react-router-dom";
 import Footer from "../../components/Footer";
 import ServiceCard from "../../components/ServiceCard";
 import HomeServiceCard from "../../components/HomeServiceCard";
 import { services } from "../../data/services";
+import { useServiceArea } from "../../context/ServiceAreaContext";
 
 const serviceCategories = [
   {
@@ -97,6 +99,16 @@ const featuredServices = services
   }));
 
 function Home() {
+  const { selectedLocation } = useServiceArea();
+  const location = useLocation();
+
+  useEffect(() => {
+    const sectionId = location.hash.slice(1);
+
+    if (sectionId) {
+      document.getElementById(sectionId)?.scrollIntoView();
+    }
+  }, [location.hash]);
 
   return (
 
@@ -193,6 +205,12 @@ function Home() {
           <p className="home-catalogue-disclaimer">
             Sample ratings, prices and durations are shown for preview; actual listing details may vary.
           </p>
+          {selectedLocation && (
+            <p className="home-location-note" role="status">
+              Selected service area: <strong>{selectedLocation}</strong>.
+              The demo catalogue is not filtered by city availability.
+            </p>
+          )}
 
           <div className="row g-4">
             {featuredServices.map((service) => (
