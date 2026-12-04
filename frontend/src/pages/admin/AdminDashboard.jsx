@@ -1,70 +1,88 @@
 import { useState } from "react";
+import { ROLE_AVATARS, useAuth } from "../../context/AuthContext";
+import { useBookings } from "../../context/BookingContext";
+import { services as catalogServices } from "../../data/services";
+import {
+  ensureISTLabel,
+  formatINRWithCode,
+  formatISTDate,
+  formatISTTime,
+  IST_SERVICE_HOURS,
+} from "../../utils/formatters";
 
 const initialProviders = [
   {
     id: 1,
     name: "Arjun Kumar",
+    avatar: "/images/avatars/provider.jpg",
     service: "Home Cleaning",
+    serviceImage: "/images/home-cleaning.jpg",
+    city: "Hyderabad",
     status: "Pending",
   },
   {
     id: 2,
     name: "Ravi Kumar",
+    avatar: "/images/avatars/provider.jpg",
     service: "Plumbing",
+    serviceImage: "/images/plumbing.jpg",
+    city: "Bengaluru",
     status: "Approved",
   },
   {
     id: 3,
     name: "Suresh Reddy",
+    avatar: "/images/avatars/provider.jpg",
     service: "Electrician",
+    serviceImage: "/images/Electrician.jpg",
+    city: "Pune",
     status: "Pending",
   },
 ];
 
-const initialBookings = [
+const demoCustomers = [
   {
-    id: "HE-1001",
-    customer: "Rahul Sharma",
-    provider: "Arjun Kumar",
-    service: "Full Home Cleaning",
-    amount: "₹1,500",
-    status: "Pending",
-    payment: "Pending",
+    name: "Rahul Sharma",
+    email: "customer@homeease.demo",
+    city: "Hyderabad",
+    totalSpentInr: 1998,
+    lastActiveIST: "Today, 01:10 PM IST",
+    avatar: "/images/avatars/customer.jpg",
   },
   {
-    id: "HE-1002",
-    customer: "Priya Reddy",
-    provider: "Ravi Kumar",
-    service: "Bathroom Cleaning",
-    amount: "₹800",
-    status: "Accepted",
-    payment: "Paid",
+    name: "Priya Reddy",
+    email: "priya@example.com",
+    city: "Hyderabad",
+    totalSpentInr: 599,
+    lastActiveIST: "Today, 10:30 AM IST",
+    avatar: "/images/avatars/customer.jpg",
   },
   {
-    id: "HE-1003",
-    customer: "Kiran Kumar",
-    provider: "Suresh Reddy",
-    service: "Kitchen Cleaning",
-    amount: "₹1,000",
-    status: "Completed",
-    payment: "Paid",
+    name: "Kiran Kumar",
+    email: "kiran@example.com",
+    city: "Hyderabad",
+    totalSpentInr: 799,
+    lastActiveIST: "02 Dec 2026, 04:45 PM IST",
+    avatar: "/images/avatars/customer.jpg",
   },
 ];
 
 function AdminDashboard() {
+  const { currentUser } = useAuth();
+  const { bookings, updateBookingStatus } = useBookings();
+
   const [activeTab, setActiveTab] = useState("overview");
   const [providers, setProviders] = useState(initialProviders);
-  const [bookings, setBookings] = useState(initialBookings);
-
-  const [services, setServices] = useState([
-    "Full Home Cleaning",
-    "AC Repair",
-    "Tap Repair",
-    "Fan Installation",
-    "Interior Painting",
-  ]);
-
+  const [servicesList, setServicesList] = useState(
+    catalogServices.slice(0, 8).map((item) => ({
+      name: item.name,
+      image: item.image,
+      priceInr: item.priceInr,
+      duration: item.duration,
+    }))
+  );
   const [newService, setNewService] = useState("");
+  const [newServicePrice, setNewServicePrice] = useState("699");
 
   function updateProvider(id, newStatus) {
     setProviders((previous) =>
@@ -76,23 +94,28 @@ function AdminDashboard() {
     );
   }
 
-  function updateAdminBooking(id, newStatus) {
-    setBookings((previous) =>
-      previous.map((booking) =>
-        booking.id === id
-          ? { ...booking, status: newStatus }
-          : booking
-      )
-    );
-  }
-
   function addService() {
-    const service = newService.trim();
+    const serviceName = newService.trim();
+    if (
+      !serviceName ||
+      servicesList.some(
+        (item) => item.name.toLowerCase() === serviceName.toLowerCase()
+      )
+    ) {
+      return;
+    }
 
-    if (!service || services.includes(service)) return;
-
-    setServices((previous) => [...previous, service]);
+    setServicesList((previous) => [
+      ...previous,
+      {
+        name: serviceName,
+        image: "/images/feature-quality.jpg",
+        priceInr: Number(newServicePrice) > 0 ? Number(newServicePrice) : 699,
+        duration: "1–2 hrs",
+      },
+    ]);
     setNewService("");
+    setNewServicePrice("699");
   }
 
   const pendingProviders = providers.filter(
@@ -105,20 +128,40 @@ function AdminDashboard() {
 
   const paidBookings = bookings.filter(
     (booking) => booking.payment === "Paid"
-  ).length;
+  );
+
+  const totalPaidInr = paidBookings.reduce(
+    (sum, item) => sum + (Number(item.amountInr) || 0),
+    0
+  );
+
+  const totalBookingValueInr = bookings.reduce(
+    (sum, item) => sum + (Number(item.amountInr) || 0),
+    0
+  );
+
+  const adminAvatar = currentUser?.avatar || ROLE_AVATARS.Admin;
 
   return (
     <div className="dashboard-page">
       <div className="dashboard-heading">
-        <div>
-          <p className="dashboard-eyebrow">ADMINISTRATION PORTAL</p>
-          <h1>Admin Dashboard</h1>
-          <p>Manage HomeEase platform operations</p>
+        <div className="dashboard-heading-profile">
+          <img
+            src={adminAvatar}
+            alt={currentUser?.fullName || "Admin"}
+            className="dashboard-avatar-lg"
+          />
+          <div>
+            <p className="dashboard-eyebrow">ADMINISTRATION PORTAL · INR &amp; IST</p>
+            <h1>Admin Dashboard</h1>
+            <p>
+              Manage HomeEase India operations · Current IST:{" "}
+              <strong>{formatISTTime()}</strong>
+            </p>
+          </div>
         </div>
 
-        <span className="verification-badge">
-          Administrator
-        </span>
+        <span className="verification-badge">Administrator</span>
       </div>
 
       <div className="dashboard-layout">
@@ -127,11 +170,11 @@ function AdminDashboard() {
             ["overview", "Overview"],
             ["customers", "Customers"],
             ["providers", "Providers"],
-            ["services", "Services"],
-            ["bookings", "Bookings"],
-            ["payments", "Payments"],
+            ["services", "Services (INR)"],
+            ["bookings", "Bookings (IST)"],
+            ["payments", "Payments (INR)"],
             ["reviews", "Reviews & Complaints"],
-            ["reports", "Reports"],
+            ["reports", "Reports (INR / IST)"],
           ].map(([tab, label]) => (
             <button
               key={tab}
@@ -148,7 +191,7 @@ function AdminDashboard() {
             <>
               <h2>Platform Overview</h2>
 
-              <div className="dashboard-stats">
+              <div className="dashboard-stats customer-stats-grid">
                 <div className="dashboard-stat">
                   <span>Total Customers</span>
                   <strong>120</strong>
@@ -165,19 +208,24 @@ function AdminDashboard() {
                 </div>
 
                 <div className="dashboard-stat">
-                  <span>Completed Bookings</span>
-                  <strong>{completedBookings}</strong>
+                  <span>Collected Revenue (INR)</span>
+                  <strong>{formatINRWithCode(totalPaidInr)}</strong>
                 </div>
               </div>
 
-              <div className="dashboard-panel">
-                <h3>Booking Summary</h3>
-
-                <p>Total demo bookings: {bookings.length}</p>
-                <p>Paid demo bookings: {paidBookings}</p>
-                <p>
-                  Pending provider verifications: {pendingProviders}
-                </p>
+              <div className="dashboard-panel dashboard-banner-panel">
+                <img
+                  src="/images/feature-quality.jpg"
+                  alt="Platform operations overview"
+                  className="dashboard-panel-feature-img"
+                />
+                <div>
+                  <h3>Booking &amp; Operations Summary</h3>
+                  <p>Total bookings: <strong>{bookings.length}</strong></p>
+                  <p>Completed bookings: <strong>{completedBookings}</strong></p>
+                  <p>Total booking value: <strong>{formatINRWithCode(totalBookingValueInr)}</strong></p>
+                  <p>Operating hours: <strong>{IST_SERVICE_HOURS}</strong></p>
+                </div>
               </div>
             </>
           )}
@@ -186,15 +234,39 @@ function AdminDashboard() {
             <>
               <h2>Customer Management</h2>
 
-              <div className="dashboard-panel">
-                <p><strong>Demo customer records</strong></p>
-                <p>Rahul Sharma — rahul@example.com</p>
-                <p>Priya Reddy — priya@example.com</p>
-                <p>Kiran Kumar — kiran@example.com</p>
-                <p className="dashboard-note">
-                  These are sample records for the frontend demonstration.
-                  Live customer data will come from the backend.
-                </p>
+              <div className="dashboard-table-wrapper">
+                <table className="dashboard-table">
+                  <thead>
+                    <tr>
+                      <th>Customer</th>
+                      <th>City</th>
+                      <th>Total Spent (INR)</th>
+                      <th>Last Active (IST)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {demoCustomers.map((customer) => (
+                      <tr key={customer.email}>
+                        <td>
+                          <div className="table-entity-cell">
+                            <img
+                              src={customer.avatar}
+                              alt={customer.name}
+                              className="table-avatar"
+                            />
+                            <div>
+                              <strong>{customer.name}</strong>
+                              <small>{customer.email}</small>
+                            </div>
+                          </div>
+                        </td>
+                        <td>{customer.city}</td>
+                        <td><strong>{formatINRWithCode(customer.totalSpentInr)}</strong></td>
+                        <td>{customer.lastActiveIST}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </>
           )}
@@ -209,6 +281,7 @@ function AdminDashboard() {
                     <tr>
                       <th>Provider</th>
                       <th>Service</th>
+                      <th>City</th>
                       <th>Verification</th>
                       <th>Action</th>
                     </tr>
@@ -217,8 +290,27 @@ function AdminDashboard() {
                   <tbody>
                     {providers.map((provider) => (
                       <tr key={provider.id}>
-                        <td>{provider.name}</td>
-                        <td>{provider.service}</td>
+                        <td>
+                          <div className="table-entity-cell">
+                            <img
+                              src={provider.avatar}
+                              alt={provider.name}
+                              className="table-avatar"
+                            />
+                            <strong>{provider.name}</strong>
+                          </div>
+                        </td>
+                        <td>
+                          <div className="table-entity-cell">
+                            <img
+                              src={provider.serviceImage}
+                              alt={provider.service}
+                              className="table-service-thumb"
+                            />
+                            <span>{provider.service}</span>
+                          </div>
+                        </td>
+                        <td>{provider.city}</td>
                         <td>
                           <span className="status-label">
                             {provider.status}
@@ -259,25 +351,43 @@ function AdminDashboard() {
 
           {activeTab === "services" && (
             <>
-              <h2>Service Management</h2>
+              <h2>Service Management (INR)</h2>
 
               <div className="dashboard-panel">
                 <h3>Configured Services</h3>
 
-                {services.map((service) => (
-                  <p className="service-row" key={service}>
-                    {service}
-                    <span>Active</span>
-                  </p>
+                {servicesList.map((service) => (
+                  <div className="service-row" key={service.name}>
+                    <div className="table-entity-cell">
+                      <img
+                        src={service.image}
+                        alt={service.name}
+                        className="table-service-thumb"
+                      />
+                      <div>
+                        <strong>{service.name}</strong>
+                        <small className="d-block text-muted">
+                          {service.duration} · {IST_SERVICE_HOURS}
+                        </small>
+                      </div>
+                    </div>
+                    <span>Active · {formatINRWithCode(service.priceInr)}</span>
+                  </div>
                 ))}
 
                 <div className="dashboard-form-row">
                   <input
                     value={newService}
-                    onChange={(event) =>
-                      setNewService(event.target.value)
-                    }
+                    onChange={(event) => setNewService(event.target.value)}
                     placeholder="Enter new service"
+                  />
+                  <input
+                    type="number"
+                    min="99"
+                    value={newServicePrice}
+                    onChange={(event) => setNewServicePrice(event.target.value)}
+                    placeholder="Price (INR)"
+                    style={{ maxWidth: "150px" }}
                   />
 
                   <button
@@ -293,7 +403,7 @@ function AdminDashboard() {
 
           {activeTab === "bookings" && (
             <>
-              <h2>Booking Management</h2>
+              <h2>Booking Management (IST)</h2>
 
               <div className="dashboard-table-wrapper">
                 <table className="dashboard-table">
@@ -303,7 +413,8 @@ function AdminDashboard() {
                       <th>Customer</th>
                       <th>Provider</th>
                       <th>Service</th>
-                      <th>Amount</th>
+                      <th>Schedule (IST)</th>
+                      <th>Amount (INR)</th>
                       <th>Status</th>
                     </tr>
                   </thead>
@@ -314,13 +425,28 @@ function AdminDashboard() {
                         <td>{booking.id}</td>
                         <td>{booking.customer}</td>
                         <td>{booking.provider}</td>
-                        <td>{booking.service}</td>
-                        <td>{booking.amount}</td>
+                        <td>
+                          <div className="table-entity-cell">
+                            <img
+                              src={booking.image || "/images/home-cleaning.jpg"}
+                              alt={booking.service}
+                              className="table-service-thumb"
+                            />
+                            <span>{booking.service}</span>
+                          </div>
+                        </td>
+                        <td>
+                          {formatISTDate(booking.date)}
+                          <small>{ensureISTLabel(booking.time)}</small>
+                        </td>
+                        <td>
+                          <strong>{formatINRWithCode(booking.amountInr)}</strong>
+                        </td>
                         <td>
                           <select
                             value={booking.status}
                             onChange={(event) =>
-                              updateAdminBooking(
+                              updateBookingStatus(
                                 booking.id,
                                 event.target.value
                               )
@@ -339,26 +465,22 @@ function AdminDashboard() {
                   </tbody>
                 </table>
               </div>
-
-              <p className="dashboard-note">
-                Status changes here are demo-only. The production backend
-                must enforce valid booking transitions and record who
-                changed the status.
-              </p>
             </>
           )}
 
           {activeTab === "payments" && (
             <>
-              <h2>Payment Monitoring</h2>
+              <h2>Payment Monitoring (INR &amp; IST)</h2>
 
               <div className="dashboard-table-wrapper">
                 <table className="dashboard-table">
                   <thead>
                     <tr>
                       <th>Booking</th>
+                      <th>Service</th>
                       <th>Customer</th>
-                      <th>Amount</th>
+                      <th>Amount (INR)</th>
+                      <th>Timestamp (IST)</th>
                       <th>Payment Status</th>
                     </tr>
                   </thead>
@@ -367,51 +489,75 @@ function AdminDashboard() {
                     {bookings.map((booking) => (
                       <tr key={booking.id}>
                         <td>{booking.id}</td>
+                        <td>
+                          <div className="table-entity-cell">
+                            <img
+                              src={booking.image || "/images/home-cleaning.jpg"}
+                              alt={booking.service}
+                              className="table-service-thumb"
+                            />
+                            <span>{booking.service}</span>
+                          </div>
+                        </td>
                         <td>{booking.customer}</td>
-                        <td>{booking.amount}</td>
-                        <td>{booking.payment}</td>
+                        <td>
+                          <strong>{formatINRWithCode(booking.amountInr)}</strong>
+                        </td>
+                        <td>{booking.createdAtIST || ensureISTLabel(booking.time)}</td>
+                        <td>
+                          <span className="status-label">{booking.payment}</span>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-
-              <p className="dashboard-note">
-                Payment records are illustrative only. A successful
-                payment must be verified by the server, not trusted
-                from a browser screen.
-              </p>
             </>
           )}
 
           {activeTab === "reviews" && (
             <>
-              <h2>Reviews & Complaints</h2>
+              <h2>Reviews &amp; Complaints</h2>
 
-              <div className="dashboard-panel">
-                <h3>Demo Review</h3>
-                <p>Customer: Rahul Sharma</p>
-                <p>Service: Full Home Cleaning</p>
-                <p>Rating: 5 / 5</p>
-                <p>Feedback: Good service and professional work.</p>
+              <div className="dashboard-panel dashboard-banner-panel">
+                <img
+                  src="/images/subcategories/full-home-cleaning.jpg"
+                  alt="Full Home Cleaning review"
+                  className="dashboard-panel-feature-img"
+                />
+                <div>
+                  <h3>Customer Review · HE-1001</h3>
+                  <p><strong>Customer:</strong> Rahul Sharma</p>
+                  <p><strong>Service:</strong> Full Home Cleaning ({formatINRWithCode(1499)})</p>
+                  <p><strong>Rating:</strong> 5 / 5 · <strong>Submitted:</strong> 03 Dec 2026, 12:15 PM IST</p>
+                  <p><strong>Feedback:</strong> Punctual IST arrival and spotless work.</p>
+                </div>
               </div>
 
-              <div className="dashboard-panel">
-                <h3>Demo Complaint</h3>
-                <p>Booking: HE-1002</p>
-                <p>Issue: Customer requested a follow-up.</p>
-                <p>Status: Open</p>
+              <div className="dashboard-panel dashboard-banner-panel">
+                <img
+                  src="/images/subcategories/bathroom-cleaning.jpg"
+                  alt="Bathroom Cleaning complaint"
+                  className="dashboard-panel-feature-img"
+                />
+                <div>
+                  <h3>Support Follow-up · HE-1002</h3>
+                  <p><strong>Booking:</strong> HE-1002 ({formatINRWithCode(599)})</p>
+                  <p><strong>Logged:</strong> 03 Dec 2026, 02:40 PM IST</p>
+                  <p><strong>Issue:</strong> Customer requested a follow-up inspection.</p>
+                  <p><strong>Status:</strong> Open</p>
+                </div>
               </div>
             </>
           )}
 
           {activeTab === "reports" && (
             <>
-              <h2>Basic Operational Reports</h2>
+              <h2>Operational Reports (INR &amp; IST)</h2>
 
-              <div className="dashboard-stats">
+              <div className="dashboard-stats customer-stats-grid">
                 <div className="dashboard-stat">
-                  <span>Total Demo Bookings</span>
+                  <span>Total Bookings</span>
                   <strong>{bookings.length}</strong>
                 </div>
 
@@ -422,16 +568,21 @@ function AdminDashboard() {
 
                 <div className="dashboard-stat">
                   <span>Paid Records</span>
-                  <strong>{paidBookings}</strong>
+                  <strong>{paidBookings.length}</strong>
+                </div>
+
+                <div className="dashboard-stat">
+                  <span>Paid Total (INR)</span>
+                  <strong>{formatINRWithCode(totalPaidInr)}</strong>
                 </div>
               </div>
 
               <div className="dashboard-panel">
-                <h3>Report Note</h3>
+                <h3>Report Summary</h3>
                 <p>
-                  These figures are calculated from the sample booking
-                  data in this frontend. Real reports will use database
-                  records and backend calculations.
+                  Generated at <strong>{formatISTTime()}</strong>. Total gross
+                  booking value is <strong>{formatINRWithCode(totalBookingValueInr)}</strong>{" "}
+                  with <strong>{formatINRWithCode(totalPaidInr)}</strong> settled in INR.
                 </p>
               </div>
             </>

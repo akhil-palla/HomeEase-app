@@ -1,312 +1,402 @@
+import { formatINRWithCode, IST_SERVICE_HOURS } from "../utils/formatters";
 
 export const services = [
-
   // HOME CLEANING
-
   {
     id: 1,
     name: "Full Home Cleaning",
     slug: "full-home-cleaning",
     categorySlug: "home-cleaning",
+    subcategorySlug: "full-home-cleaning",
+    image: "/images/subcategories/full-home-cleaning.jpg",
     description:
       "Complete home cleaning covering living areas, bedrooms, floors and common spaces.",
-    priceBasis: "Configured by administrator",
-    duration: "Configured by administrator",
-    active: true
+    priceInr: 1499,
+    priceBasis: formatINRWithCode(1499),
+    duration: "3–5 hrs",
+    serviceHours: IST_SERVICE_HOURS,
+    active: true,
   },
-
   {
     id: 2,
     name: "Kitchen Cleaning",
     slug: "kitchen-cleaning",
     categorySlug: "home-cleaning",
+    subcategorySlug: "kitchen-cleaning",
+    image: "/images/subcategories/kitchen-cleaning.jpg",
     description:
       "Cleaning of kitchen surfaces, cabinets, countertops and cooking areas.",
-    priceBasis: "Configured by administrator",
-    duration: "Configured by administrator",
-    active: true
+    priceInr: 799,
+    priceBasis: formatINRWithCode(799),
+    duration: "2–3 hrs",
+    serviceHours: IST_SERVICE_HOURS,
+    active: true,
   },
-
   {
     id: 3,
     name: "Bathroom Cleaning",
     slug: "bathroom-cleaning",
     categorySlug: "home-cleaning",
+    subcategorySlug: "bathroom-cleaning",
+    image: "/images/subcategories/bathroom-cleaning.jpg",
     description:
       "Cleaning of bathroom floors, fittings, washbasins and other surfaces.",
-    priceBasis: "Configured by administrator",
-    duration: "Configured by administrator",
-    active: true
+    priceInr: 599,
+    priceBasis: formatINRWithCode(599),
+    duration: "1–2 hrs",
+    serviceHours: IST_SERVICE_HOURS,
+    active: true,
   },
-
   {
     id: 4,
-    name: "Sofa and Carpet Cleaning",
+    name: "Sofa Cleaning",
     slug: "sofa-carpet-cleaning",
     categorySlug: "home-cleaning",
+    subcategorySlug: "sofa-cleaning",
+    image: "/images/subcategories/sofa-cleaning.jpg",
     description:
       "Cleaning services for sofas, carpets and household upholstery.",
-    priceBasis: "Configured by administrator",
-    duration: "Configured by administrator",
-    active: true
+    priceInr: 899,
+    priceBasis: formatINRWithCode(899),
+    duration: "1–2 hrs",
+    serviceHours: IST_SERVICE_HOURS,
+    active: true,
+  },
+  {
+    id: 25,
+    name: "Floor Cleaning",
+    slug: "floor-cleaning",
+    categorySlug: "home-cleaning",
+    subcategorySlug: "floor-cleaning",
+    image: "/images/subcategories/floor-cleaning.jpg",
+    description:
+      "Cleaning and care for floors throughout your home.",
+    priceInr: 699,
+    priceBasis: formatINRWithCode(699),
+    duration: "1.5–2 hrs",
+    serviceHours: IST_SERVICE_HOURS,
+    active: true,
+  },
+  {
+    id: 26,
+    name: "Dish Washing",
+    slug: "dish-washing",
+    categorySlug: "home-cleaning",
+    subcategorySlug: "dish-washing",
+    image: "/images/subcategories/dish-washing.jpg",
+    description:
+      "Washing and cleaning household dishes and kitchen utensils.",
+    priceInr: 349,
+    priceBasis: formatINRWithCode(349),
+    duration: "45–60 mins",
+    serviceHours: IST_SERVICE_HOURS,
+    active: true,
+  },
+  {
+    id: 27,
+    name: "Laundry and Clothes Washing",
+    slug: "laundry-clothes-washing",
+    categorySlug: "home-cleaning",
+    subcategorySlug: "laundry-clothes-washing",
+    image: "/images/subcategories/laundry-clothes-washing.jpg",
+    description:
+      "Washing and care for everyday household clothes and laundry.",
+    priceInr: 449,
+    priceBasis: formatINRWithCode(449),
+    duration: "1–2 hrs",
+    serviceHours: IST_SERVICE_HOURS,
+    active: true,
   },
 
-
   // APPLIANCE REPAIR
-
   {
     id: 5,
     name: "AC Repair",
     slug: "ac-repair",
     categorySlug: "appliance-repair",
+    image: "/images/subcategories/ac-repair.jpg",
     description:
       "Home air conditioner inspection, troubleshooting and repair.",
-    priceBasis: "Configured by administrator",
-    duration: "Configured by administrator",
-    active: true
+    priceInr: 499,
+    priceBasis: formatINRWithCode(499),
+    duration: "1–2 hrs",
+    serviceHours: IST_SERVICE_HOURS,
+    active: true,
   },
-
   {
     id: 6,
     name: "Refrigerator Repair",
     slug: "refrigerator-repair",
     categorySlug: "appliance-repair",
+    image: "/images/subcategories/refrigerator-repair.jpg",
     description:
       "Inspection and repair of refrigerator-related problems.",
-    priceBasis: "Configured by administrator",
-    duration: "Configured by administrator",
-    active: true
+    priceInr: 449,
+    priceBasis: formatINRWithCode(449),
+    duration: "1–1.5 hrs",
+    serviceHours: IST_SERVICE_HOURS,
+    active: true,
   },
-
   {
     id: 7,
     name: "Washing Machine Repair",
     slug: "washing-machine-repair",
     categorySlug: "appliance-repair",
+    image: "/images/subcategories/washing-machine-repair.jpg",
     description:
       "Troubleshooting and repair of washing machine issues.",
-    priceBasis: "Configured by administrator",
-    duration: "Configured by administrator",
-    active: true
+    priceInr: 499,
+    priceBasis: formatINRWithCode(499),
+    duration: "1–2 hrs",
+    serviceHours: IST_SERVICE_HOURS,
+    active: true,
   },
-
   {
     id: 8,
     name: "Television Repair",
     slug: "television-repair",
     categorySlug: "appliance-repair",
+    image: "/images/subcategories/television-repair.jpg",
     description:
       "Inspection and repair of television-related issues.",
-    priceBasis: "Configured by administrator",
-    duration: "Configured by administrator",
-    active: true
+    priceInr: 549,
+    priceBasis: formatINRWithCode(549),
+    duration: "1–2 hrs",
+    serviceHours: IST_SERVICE_HOURS,
+    active: true,
   },
 
-
   // ELECTRICIAN
-
   {
     id: 9,
     name: "Electrical Wiring",
     slug: "electrical-wiring",
     categorySlug: "electrician",
+    image: "/images/subcategories/electrical-wiring.jpg",
     description:
       "Electrical wiring inspection and related installation work.",
-    priceBasis: "Configured by administrator",
-    duration: "Configured by administrator",
-    active: true
+    priceInr: 599,
+    priceBasis: formatINRWithCode(599),
+    duration: "1.5–3 hrs",
+    serviceHours: IST_SERVICE_HOURS,
+    active: true,
   },
-
   {
     id: 10,
     name: "Fan Installation",
     slug: "fan-installation",
     categorySlug: "electrician",
+    image: "/images/subcategories/fan-installation.jpg",
     description:
       "Installation of household ceiling and electrical fans.",
-    priceBasis: "Configured by administrator",
-    duration: "Configured by administrator",
-    active: true
+    priceInr: 349,
+    priceBasis: formatINRWithCode(349),
+    duration: "45–60 mins",
+    serviceHours: IST_SERVICE_HOURS,
+    active: true,
   },
-
   {
     id: 11,
     name: "Lights and Switches",
     slug: "lights-switches",
     categorySlug: "electrician",
+    image: "/images/subcategories/lights-switches.jpg",
     description:
       "Installation and repair of lights, switches and electrical sockets.",
-    priceBasis: "Configured by administrator",
-    duration: "Configured by administrator",
-    active: true
+    priceInr: 299,
+    priceBasis: formatINRWithCode(299),
+    duration: "30–60 mins",
+    serviceHours: IST_SERVICE_HOURS,
+    active: true,
   },
 
-
   // PLUMBING
-
   {
     id: 12,
     name: "Tap Repair",
     slug: "tap-repair",
     categorySlug: "plumbing",
+    image: "/images/subcategories/tap-repair.jpg",
     description:
       "Inspection and repair of leaking or damaged water taps.",
-    priceBasis: "Configured by administrator",
-    duration: "Configured by administrator",
-    active: true
+    priceInr: 399,
+    priceBasis: formatINRWithCode(399),
+    duration: "45–60 mins",
+    serviceHours: IST_SERVICE_HOURS,
+    active: true,
   },
-
   {
     id: 13,
     name: "Pipe Leakage Repair",
     slug: "pipe-leakage",
     categorySlug: "plumbing",
+    image: "/images/subcategories/pipe-leakage.jpg",
     description:
       "Inspection and repair of household water pipe leakage.",
-    priceBasis: "Configured by administrator",
-    duration: "Configured by administrator",
-    active: true
+    priceInr: 549,
+    priceBasis: formatINRWithCode(549),
+    duration: "1–2 hrs",
+    serviceHours: IST_SERVICE_HOURS,
+    active: true,
   },
-
   {
     id: 14,
     name: "Bathroom Fittings",
     slug: "bathroom-fittings",
     categorySlug: "plumbing",
+    image: "/images/subcategories/bathroom-fittings.jpg",
     description:
       "Installation and maintenance of bathroom plumbing fittings.",
-    priceBasis: "Configured by administrator",
-    duration: "Configured by administrator",
-    active: true
+    priceInr: 499,
+    priceBasis: formatINRWithCode(499),
+    duration: "1–1.5 hrs",
+    serviceHours: IST_SERVICE_HOURS,
+    active: true,
   },
-
   {
     id: 15,
     name: "Drainage Service",
     slug: "drainage-service",
     categorySlug: "plumbing",
+    image: "/images/subcategories/drainage-service.jpg",
     description:
       "Inspection and assistance with household drainage issues.",
-    priceBasis: "Configured by administrator",
-    duration: "Configured by administrator",
-    active: true
+    priceInr: 649,
+    priceBasis: formatINRWithCode(649),
+    duration: "1–2 hrs",
+    serviceHours: IST_SERVICE_HOURS,
+    active: true,
   },
 
-
   // SALON AND SPA
-
   {
     id: 16,
     name: "Haircut",
     slug: "haircut",
     categorySlug: "salon-spa",
+    image: "/images/subcategories/haircut.jpg",
     description:
       "At-home haircut and grooming service.",
-    priceBasis: "Configured by administrator",
-    duration: "Configured by administrator",
-    active: true
+    priceInr: 399,
+    priceBasis: formatINRWithCode(399),
+    duration: "45–60 mins",
+    serviceHours: IST_SERVICE_HOURS,
+    active: true,
   },
-
   {
     id: 17,
     name: "Facial",
     slug: "facial",
     categorySlug: "salon-spa",
+    image: "/images/subcategories/facial.jpg",
     description:
       "At-home facial and eligible personal grooming services.",
-    priceBasis: "Configured by administrator",
-    duration: "Configured by administrator",
-    active: true
+    priceInr: 999,
+    priceBasis: formatINRWithCode(999),
+    duration: "60–75 mins",
+    serviceHours: IST_SERVICE_HOURS,
+    active: true,
   },
-
   {
     id: 18,
     name: "Personal Grooming",
     slug: "personal-grooming",
     categorySlug: "salon-spa",
+    image: "/images/subcategories/personal-grooming.jpg",
     description:
       "Eligible at-home personal grooming services.",
-    priceBasis: "Configured by administrator",
-    duration: "Configured by administrator",
-    active: true
+    priceInr: 699,
+    priceBasis: formatINRWithCode(699),
+    duration: "60–90 mins",
+    serviceHours: IST_SERVICE_HOURS,
+    active: true,
   },
 
-
   // PAINTING
-
   {
     id: 19,
     name: "Interior Painting",
     slug: "interior-painting",
     categorySlug: "painting",
+    image: "/images/subcategories/interior-painting.jpg",
     description:
       "Interior wall painting for residential spaces.",
-    priceBasis: "Configured by administrator",
-    duration: "Configured by administrator",
-    active: true
+    priceInr: 2499,
+    priceBasis: formatINRWithCode(2499),
+    duration: "4–6 hrs",
+    serviceHours: IST_SERVICE_HOURS,
+    active: true,
   },
-
   {
     id: 20,
     name: "Exterior Painting",
     slug: "exterior-painting",
     categorySlug: "painting",
+    image: "/images/subcategories/exterior-painting.jpg",
     description:
       "Exterior painting for residential properties.",
-    priceBasis: "Configured by administrator",
-    duration: "Configured by administrator",
-    active: true
+    priceInr: 3499,
+    priceBasis: formatINRWithCode(3499),
+    duration: "5–8 hrs",
+    serviceHours: IST_SERVICE_HOURS,
+    active: true,
   },
-
   {
     id: 21,
     name: "Wall Texture Painting",
     slug: "wall-texture-painting",
     categorySlug: "painting",
+    image: "/images/subcategories/wall-texture-painting.jpg",
     description:
       "Decorative wall texture and painting services.",
-    priceBasis: "Configured by administrator",
-    duration: "Configured by administrator",
-    active: true
+    priceInr: 2999,
+    priceBasis: formatINRWithCode(2999),
+    duration: "4–6 hrs",
+    serviceHours: IST_SERVICE_HOURS,
+    active: true,
   },
 
-
   // CARPENTER
-
   {
     id: 22,
     name: "Furniture Repair",
     slug: "furniture-repair",
     categorySlug: "carpenter",
+    image: "/images/subcategories/furniture-repair.jpg",
     description:
       "Repair and maintenance of household furniture.",
-    priceBasis: "Configured by administrator",
-    duration: "Configured by administrator",
-    active: true
+    priceInr: 499,
+    priceBasis: formatINRWithCode(499),
+    duration: "1–2 hrs",
+    serviceHours: IST_SERVICE_HOURS,
+    active: true,
   },
-
   {
     id: 23,
     name: "Door Repair",
     slug: "door-repair",
     categorySlug: "carpenter",
+    image: "/images/subcategories/door-repair.jpg",
     description:
       "Repair and adjustment of household doors.",
-    priceBasis: "Configured by administrator",
-    duration: "Configured by administrator",
-    active: true
+    priceInr: 449,
+    priceBasis: formatINRWithCode(449),
+    duration: "1–1.5 hrs",
+    serviceHours: IST_SERVICE_HOURS,
+    active: true,
   },
-
   {
     id: 24,
     name: "Furniture Assembly",
     slug: "furniture-assembly",
     categorySlug: "carpenter",
+    image: "/images/subcategories/furniture-assembly.jpg",
     description:
       "Assembly of household furniture and related fittings.",
-    priceBasis: "Configured by administrator",
-    duration: "Configured by administrator",
-    active: true
-  }
-
+    priceInr: 599,
+    priceBasis: formatINRWithCode(599),
+    duration: "1.5–2.5 hrs",
+    serviceHours: IST_SERVICE_HOURS,
+    active: true,
+  },
 ];

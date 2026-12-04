@@ -1,102 +1,92 @@
-
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import Footer from "../../components/Footer";
 import ServiceCard from "../../components/ServiceCard";
 import HomeServiceCard from "../../components/HomeServiceCard";
+import Categories from "../../data/categories";
 import { services } from "../../data/services";
 import { useServiceArea } from "../../context/ServiceAreaContext";
+import { formatINRWithCode, IST_SERVICE_HOURS } from "../../utils/formatters";
 
 const serviceCategories = [
   {
     id: "bathroom",
     name: "Bathroom Cleaning",
     description: "A fresh clean for bathroom surfaces and fittings.",
-    image: "https://images.unsplash.com/photo-1620626011761-996317b8d101?auto=format&fit=crop&w=700&q=85",
-    to: "/services/home-cleaning",
+    image: "/images/subcategories/bathroom-cleaning.jpg",
+    to: "/services/home-cleaning/bathroom-cleaning",
   },
   {
     id: "kitchen",
     name: "Kitchen Cleaning",
     description: "Cleaning for counters, cabinets and cooking areas.",
-    image: "https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=700&q=85",
-    to: "/services/home-cleaning",
+    image: "/images/subcategories/kitchen-cleaning.jpg",
+    to: "/services/home-cleaning/kitchen-cleaning",
   },
   {
     id: "sofa",
     name: "Sofa Cleaning",
     description: "Care for sofas, carpets and household upholstery.",
-    image: "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=700&q=85",
-    to: "/services/home-cleaning",
+    image: "/images/subcategories/sofa-cleaning.jpg",
+    to: "/services/home-cleaning/sofa-cleaning",
   },
   {
     id: "full-home",
     name: "Full Home Cleaning",
     description: "A clean sweep for your everyday living spaces.",
-    image: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=700&q=85",
-    to: "/services/home-cleaning",
+    image: "/images/subcategories/full-home-cleaning.jpg",
+    to: "/services/home-cleaning/full-home-cleaning",
   },
   {
     id: "ac",
     name: "AC Service",
     description: "Inspection and repair for home air conditioners.",
-    image: "https://images.unsplash.com/photo-1581092160562-40aa08e78837?auto=format&fit=crop&w=700&q=85",
-    to: "/services/appliance-repair",
+    image: "/images/subcategories/ac-repair.jpg",
+    to: "/services/appliance-repair/ac-repair",
   },
   {
     id: "plumbing",
     name: "Plumbing",
     description: "Help with taps, fittings and household leaks.",
-    image: "https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?auto=format&fit=crop&w=700&q=85",
+    image: "/images/subcategories/tap-repair.jpg",
     to: "/services/plumbing",
   },
 ];
 
-const serviceHighlights = {
-  "full-home-cleaning": {
-    image: serviceCategories[3].image,
-    rating: "4.8",
-    price: "₹1,499",
-    duration: "3–5 hrs",
-  },
-  "kitchen-cleaning": {
-    image: serviceCategories[1].image,
-    rating: "4.7",
-    price: "₹799",
-    duration: "2–3 hrs",
-  },
-  "bathroom-cleaning": {
-    image: serviceCategories[0].image,
-    rating: "4.8",
-    price: "₹599",
-    duration: "1–2 hrs",
-  },
-  "sofa-carpet-cleaning": {
-    image: serviceCategories[2].image,
-    rating: "4.7",
-    price: "₹899",
-    duration: "1–2 hrs",
-  },
-  "ac-repair": {
-    image: serviceCategories[4].image,
-    rating: "4.6",
-    price: "₹499",
-    duration: "1–2 hrs",
-  },
-  "tap-repair": {
-    image: serviceCategories[5].image,
-    rating: "4.6",
-    price: "₹399",
-    duration: "1–2 hrs",
-  },
+const serviceRatings = {
+  "full-home-cleaning": "4.8",
+  "kitchen-cleaning": "4.7",
+  "bathroom-cleaning": "4.8",
+  "sofa-carpet-cleaning": "4.7",
+  "ac-repair": "4.6",
+  "tap-repair": "4.6",
 };
 
 const featuredServices = services
-  .filter((service) => service.active && serviceHighlights[service.slug])
+  .filter((service) => service.active && serviceRatings[service.slug])
   .map((service) => ({
     ...service,
-    ...serviceHighlights[service.slug],
+    rating: serviceRatings[service.slug],
+    price: formatINRWithCode(service.priceInr),
   }));
+
+const whyChooseFeatures = [
+  {
+    title: "✓ Trusted Professionals",
+    description: "Verified uniformed home service specialists across major Indian cities.",
+    image: "/images/feature-professionals.jpg",
+  },
+  {
+    title: "✓ Easy IST Slot Booking",
+    description: `Schedule doorstep visits smoothly between ${IST_SERVICE_HOURS}.`,
+    image: "/images/feature-booking.jpg",
+  },
+  {
+    title: "✓ Transparent INR Pricing",
+    description: "Upfront rates in Indian Rupees (INR) with spotless service quality.",
+    image: "/images/feature-quality.jpg",
+  },
+];
 
 function Home() {
   const { selectedLocation } = useServiceArea();
@@ -111,11 +101,8 @@ function Home() {
   }, [location.hash]);
 
   return (
-
     <>
-
       {/* HERO SECTION */}
-
       <section className="hero-section">
         <div className="container">
           <div className="row align-items-center g-5">
@@ -128,8 +115,8 @@ function Home() {
                   starts with <span>HomeEase.</span>
                 </h1>
                 <p>
-                  Find cleaning, repairs and everyday home services in one
-                  place. Search the catalogue to get started.
+                  Book verified cleaning, appliance repairs and everyday home
+                  care across India with transparent INR pricing and IST slots.
                 </p>
                 <form
                   method="get"
@@ -158,22 +145,22 @@ function Home() {
                   </Link>
                 </div>
                 <div className="hero-service-note">
-                  Cleaning <span>·</span> Repairs <span>·</span> Everyday care
+                  Transparent INR (₹) <span>·</span> {IST_SERVICE_HOURS} <span>·</span> Verified Pros
                 </div>
               </div>
             </div>
             <div className="col-lg-6">
               <div className="hero-visual">
                 <img
-                  src="https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=1400&q=90"
-                  alt="Home cleaning professional caring for a bright living space"
+                  src="/images/hero-homeease.jpg"
+                  alt="HomeEase verified specialist ready to care for your home"
                   className="hero-photo"
                 />
                 <div className="hero-photo-caption">
                   <span className="hero-caption-mark" aria-hidden="true">✦</span>
                   <span>
-                    <strong>A little more ease</strong>
-                    <small>For the place you call home</small>
+                    <strong>Starting from ₹299 INR</strong>
+                    <small>Daily slots · {IST_SERVICE_HOURS}</small>
                   </span>
                 </div>
               </div>
@@ -182,9 +169,7 @@ function Home() {
         </div>
       </section>
 
-
       {/* SERVICE CATEGORIES */}
-
       <section id="services" className="services-section home-categories-section">
         <div className="container">
           <div className="home-section-heading">
@@ -206,13 +191,18 @@ function Home() {
         </div>
       </section>
 
+      {/* BROWSE BY CATEGORY & SUBCATEGORY */}
+      <section id="categories" className="home-all-categories-section">
+        <Categories />
+      </section>
+
       <section className="home-popular-section">
         <div className="container">
           <div className="home-section-heading">
             <div>
               <span className="home-section-kicker">A GOOD PLACE TO START</span>
               <h2>Popular home services</h2>
-              <p>Explore cleaning and home care services available on HomeEase.</p>
+              <p>Explore top-booked services in INR with guaranteed IST time slots.</p>
             </div>
             <Link to="/services" className="home-section-link">
               Explore catalogue <span aria-hidden="true">→</span>
@@ -220,12 +210,11 @@ function Home() {
           </div>
 
           <p className="home-catalogue-disclaimer">
-            Sample ratings, prices and durations are shown for preview; actual listing details may vary.
+            All listed prices are in Indian Rupees (INR) and all booking slots operate in Indian Standard Time (IST).
           </p>
           {selectedLocation && (
             <p className="home-location-note" role="status">
-              Selected service area: <strong>{selectedLocation}</strong>.
-              The demo catalogue is not filtered by city availability.
+              Selected service area: <strong>{selectedLocation}</strong> · Service hours: <strong>{IST_SERVICE_HOURS}</strong>
             </p>
           )}
 
@@ -237,63 +226,42 @@ function Home() {
         </div>
       </section>
 
-
       {/* WHY CHOOSE US */}
-
       <section id="about" className="about-section">
-
         <div className="container text-center">
-
+          <span className="home-section-kicker">WHY CHOOSE US</span>
           <h2>Why Choose HomeEase?</h2>
-
           <p>
-            We connect you with trusted home service
-            professionals to make your everyday life easier.
+            We connect you with trusted home service professionals across India
+            with upfront INR pricing and reliable IST scheduling.
           </p>
 
-          <div className="row mt-4 g-4">
-
-            <div className="col-md-4">
-
-              <h5>✓ Trusted Professionals</h5>
-
-              <p>
-                Find reliable service providers.
-              </p>
-
-            </div>
-
-            <div className="col-md-4">
-
-              <h5>✓ Easy Booking</h5>
-
-              <p>
-                Book services at your convenience.
-              </p>
-
-            </div>
-
-            <div className="col-md-4">
-
-              <h5>✓ Quality Service</h5>
-
-              <p>
-                Enjoy transparent service information.
-              </p>
-
-            </div>
-
+          <div className="row mt-4 g-4 text-start">
+            {whyChooseFeatures.map((feature) => (
+              <div className="col-md-4" key={feature.title}>
+                <div className="about-feature-card h-100">
+                  <div className="about-feature-image-wrap">
+                    <img
+                      src={feature.image}
+                      alt={feature.title}
+                      className="about-feature-image"
+                      loading="lazy"
+                    />
+                  </div>
+                  <div className="about-feature-body">
+                    <h5>{feature.title}</h5>
+                    <p>{feature.description}</p>
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
-
         </div>
-
       </section>
 
-     <Footer />
+      <Footer />
     </>
-
   );
-
 }
 
 export default Home;

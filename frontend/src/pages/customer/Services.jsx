@@ -8,12 +8,20 @@ import ServiceListingCard from "../../components/ServiceListingCard";
 import { useServiceArea } from "../../context/ServiceAreaContext";
 
 function Services() {
-  const { categorySlug } = useParams();
+  const { categorySlug, subcategorySlug } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { selectedLocation } = useServiceArea();
   const searchTerm = searchParams.get("search") || "";
   const selectedCategory = categorySlug || "all";
+  const selectedSubcategory = subcategorySlug || "all";
+
+  const activeCategory = categories.find(
+    (category) => category.slug === selectedCategory
+  );
+  const activeSubcategory = activeCategory?.subcategories.find(
+    (sub) => sub.slug === selectedSubcategory
+  );
 
   const filteredServices = services.filter((service) => {
     const matchesSearch =
@@ -22,8 +30,11 @@ function Services() {
     const matchesCategory =
       selectedCategory === "all" ||
       service.categorySlug === selectedCategory;
+    const matchesSubcategory =
+      selectedSubcategory === "all" ||
+      (service.subcategorySlug || service.slug) === selectedSubcategory;
 
-    return service.active && matchesSearch && matchesCategory;
+    return service.active && matchesSearch && matchesCategory && matchesSubcategory;
   });
 
   function clearFilters() {
@@ -39,6 +50,18 @@ function Services() {
     navigate(query ? `${pathname}?${query}` : pathname);
   }
 
+  function handleSubcategoryChange(nextSubcategory) {
+    if (!activeCategory) {
+      return;
+    }
+    const pathname = nextSubcategory === "all"
+      ? `/services/${activeCategory.slug}`
+      : `/services/${activeCategory.slug}/${nextSubcategory}`;
+    const query = searchParams.toString();
+
+    navigate(query ? `${pathname}?${query}` : pathname);
+  }
+
   return (
 
     <div className="services-page">
@@ -49,10 +72,20 @@ function Services() {
 
         <div className="container">
 
-          <h1>Explore Our Services</h1>
+          <h1>
+            {activeSubcategory
+              ? activeSubcategory.name
+              : activeCategory
+              ? activeCategory.name
+              : "Explore Our Services"}
+          </h1>
 
           <p>
-            Find trusted professionals for your home needs.
+            {activeSubcategory
+              ? activeSubcategory.description
+              : activeCategory
+              ? activeCategory.description
+              : "Find trusted professionals for your home needs."}
           </p>
           {selectedLocation && (
             <p className="service-area-note" role="status">
@@ -64,7 +97,29 @@ function Services() {
           <div className="breadcrumb-area">
             <Link to="/">Home</Link>
             <span>/</span>
-            <span>Services</span>
+            {activeCategory ? (
+              <Link to="/services">Services</Link>
+            ) : (
+              <span>Services</span>
+            )}
+            {activeCategory && (
+              <>
+                <span>/</span>
+                {activeSubcategory ? (
+                  <Link to={`/services/${activeCategory.slug}`}>
+                    {activeCategory.name}
+                  </Link>
+                ) : (
+                  <span>{activeCategory.name}</span>
+                )}
+              </>
+            )}
+            {activeSubcategory && (
+              <>
+                <span>/</span>
+                <span>{activeSubcategory.name}</span>
+              </>
+            )}
           </div>
 
         </div>
@@ -84,7 +139,7 @@ function Services() {
 
               {/* SEARCH */}
 
-              <div className="col-12 col-md-6">
+              <div className="col-12 col-md-5">
 
                 <label className="form-label">
                   Search Services
@@ -93,7 +148,7 @@ function Services() {
                 <input
                   type="text"
                   className="form-control filter-input"
-                  placeholder="Search AC repair, cleaning..."
+                  placeholder="Search bathroom cleaning, sofa cleaning, AC repair..."
                   value={searchTerm}
                   onChange={(event) => {
                     const query = event.target.value;
@@ -109,7 +164,7 @@ function Services() {
 
               {/* CATEGORY FILTER */}
 
-              <div className="col-12 col-md-4">
+              <div className="col-12 col-md-3">
 
                 <label className="form-label">
                   Select Category
@@ -143,6 +198,43 @@ function Services() {
               </div>
 
 
+              {/* SUBCATEGORY FILTER */}
+
+              <div className="col-12 col-md-2">
+
+                <label className="form-label">
+                  Subcategory
+                </label>
+
+                <select
+                  className="form-select filter-input"
+                  value={selectedSubcategory}
+                  disabled={!activeCategory}
+                  onChange={(event) =>
+                    handleSubcategoryChange(event.target.value)
+                  }
+                >
+
+                  <option value="all">
+                    {activeCategory ? `All ${activeCategory.name}` : "All Subcategories"}
+                  </option>
+
+                  {activeCategory?.subcategories.map((sub) => (
+
+                    <option
+                      key={sub.id}
+                      value={sub.slug}
+                    >
+                      {sub.name}
+                    </option>
+
+                  ))}
+
+                </select>
+
+              </div>
+
+
               {/* CLEAR FILTER */}
 
               <div className="col-12 col-md-2">
@@ -156,6 +248,54 @@ function Services() {
 
               </div>
 
+            </div>
+
+            {/* CATEGORY & SUBCATEGORY CHIPS */}
+            <div className="category-chips-wrapper">
+              <div className="category-chips-group" role="group" aria-label="Service categories">
+                <button
+                  type="button"
+                  className={`category-chip ${selectedCategory === "all" ? "active" : ""}`}
+                  onClick={() => handleCategoryChange("all")}
+                >
+                  All Categories
+                </button>
+                {categories.map((category) => (
+                  <button
+                    type="button"
+                    key={category.id}
+                    className={`category-chip ${selectedCategory === category.slug ? "active" : ""}`}
+                    onClick={() => handleCategoryChange(category.slug)}
+                  >
+                    <span aria-hidden="true">{category.icon}</span> {category.name}
+                  </button>
+                ))}
+              </div>
+
+              {activeCategory && (
+                <div className="subcategory-chips-group" role="group" aria-label={`${activeCategory.name} subcategories`}>
+                  <span className="subcategory-chips-label">
+                    {activeCategory.name} Subcategories:
+                  </span>
+                  <button
+                    type="button"
+                    className={`subcategory-chip ${selectedSubcategory === "all" ? "active" : ""}`}
+                    onClick={() => handleSubcategoryChange("all")}
+                  >
+                    All
+                  </button>
+                  {activeCategory.subcategories.map((sub) => (
+                    <button
+                      type="button"
+                      key={sub.id}
+                      className={`subcategory-chip ${selectedSubcategory === sub.slug ? "active" : ""}`}
+                      onClick={() => handleSubcategoryChange(sub.slug)}
+                    >
+                      {sub.name}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
           </div>

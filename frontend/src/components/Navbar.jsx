@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import { ROLE_AVATARS, useAuth } from "../context/AuthContext";
 import { useServiceArea } from "../context/ServiceAreaContext";
 import { serviceAreas } from "../data/serviceAreas";
+import { formatISTTime } from "../utils/formatters";
 
 function Navbar() {
   const { currentUser, logoutUser } = useAuth();
@@ -11,6 +12,9 @@ function Navbar() {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isLoginMenuOpen, setIsLoginMenuOpen] = useState(false);
+  const [istClock, setIstClock] = useState(() => formatISTTime());
+
   const dashboardPathByRole = {
     Customer: "/customer/dashboard",
     Provider: "/provider/dashboard",
@@ -26,6 +30,36 @@ function Navbar() {
       setSelectedLocation("Hyderabad");
     }
   }, [selectedLocation, setSelectedLocation]);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setIstClock(formatISTTime());
+    }, 30000);
+    return () => clearInterval(timer);
+  }, []);
+
+  function handleSearch(event) {
+    event.preventDefault();
+    const query = searchTerm.trim();
+    setIsMenuOpen(false);
+    navigate(query ? `/services?search=${encodeURIComponent(query)}` : "/services");
+  }
+
+  function closeMenu() {
+    setIsMenuOpen(false);
+    setIsLoginMenuOpen(false);
+  }
+
+  function handleLogout() {
+    logoutUser();
+    closeMenu();
+    navigate("/");
+  }
+
+  const userAvatar =
+    currentUser?.avatar ||
+    ROLE_AVATARS[currentUser?.role] ||
+    "/images/avatars/customer.jpg";
 
   if (isDashboard) {
     return (
@@ -50,6 +84,11 @@ function Navbar() {
           <div className="collapse navbar-collapse" id="homeNavbar">
             <ul className="navbar-nav ms-auto align-items-lg-center gap-lg-3">
               <li className="nav-item">
+                <span className="he-ist-pill" title="Indian Standard Time (UTC+05:30)">
+                  🕒 {istClock}
+                </span>
+              </li>
+              <li className="nav-item">
                 <Link className="nav-link" to="/">Home</Link>
               </li>
               <li className="nav-item">
@@ -57,57 +96,37 @@ function Navbar() {
               </li>
               {dashboardPath && (
                 <li className="nav-item">
-                  <Link className="nav-link" to={dashboardPath}>Dashboard</Link>
+                  <Link className="nav-link fw-semibold" to={dashboardPath}>
+                    Dashboard
+                  </Link>
                 </li>
               )}
-              <li className="nav-item">
-                <Link className="nav-link" to="/#about">About Us</Link>
-              </li>
-              <li className="nav-item">
-                <Link className="nav-link" to="/#contact">Contact</Link>
-              </li>
               {currentUser ? (
                 <li className="nav-item">
-                  <div className="nav-auth d-flex align-items-center gap-3">
-                    <span>Hi, {currentUser.fullName}</span>
+                  <div className="nav-auth d-flex align-items-center gap-2">
+                    <img
+                      src={userAvatar}
+                      alt={currentUser.fullName}
+                      className="he-nav-avatar"
+                    />
+                    <div className="he-nav-user-meta">
+                      <span>{currentUser.fullName}</span>
+                      <small>{currentUser.role}</small>
+                    </div>
                     <button
-                      onClick={logoutUser}
+                      onClick={handleLogout}
                       className="btn btn-outline-danger nav-logout"
                     >
                       Logout
                     </button>
                   </div>
                 </li>
-              ) : (
-                <>
-                  <li className="nav-item">
-                    <Link to="/login" className="btn btn-outline-primary">
-                      Login
-                    </Link>
-                  </li>
-                  <li className="nav-item">
-                    <Link to="/register" className="btn btn-primary">
-                      Get Started
-                    </Link>
-                  </li>
-                </>
-              )}
+              ) : null}
             </ul>
           </div>
         </div>
       </nav>
     );
-  }
-
-  function handleSearch(event) {
-    event.preventDefault();
-    const query = searchTerm.trim();
-    setIsMenuOpen(false);
-    navigate(query ? `/services?search=${encodeURIComponent(query)}` : "/services");
-  }
-
-  function closeMenu() {
-    setIsMenuOpen(false);
   }
 
   return (
@@ -186,6 +205,9 @@ function Navbar() {
           </form>
 
           <div className="he-navbar-links">
+            <span className="he-ist-pill" title="Indian Standard Time (UTC+05:30)">
+              🕒 {istClock}
+            </span>
             <Link to="/" className="he-nav-link" onClick={closeMenu}>Home</Link>
             <Link to="/services" className="he-nav-link" onClick={closeMenu}>Services</Link>
             {dashboardPath && (
@@ -194,26 +216,76 @@ function Navbar() {
               </Link>
             )}
             <Link to="/#about" className="he-nav-link" onClick={closeMenu}>About</Link>
-            <Link to="/#contact" className="he-nav-link" onClick={closeMenu}>Contact</Link>
             {currentUser ? (
               <div className="he-account-actions">
-                <span className="he-user-greeting">Hi, {currentUser.fullName}</span>
+                <Link to={dashboardPath || "/"} className="he-user-pill" onClick={closeMenu}>
+                  <img
+                    src={userAvatar}
+                    alt={currentUser.fullName}
+                    className="he-nav-avatar"
+                  />
+                  <span>
+                    {currentUser.fullName}
+                    <small>{currentUser.role}</small>
+                  </span>
+                </Link>
                 <button
                   type="button"
                   className="he-login-button"
-                  onClick={() => {
-                    logoutUser();
-                    closeMenu();
-                  }}
+                  onClick={handleLogout}
                 >
                   Logout
                 </button>
               </div>
             ) : (
               <div className="he-account-actions">
-                <Link to="/login" className="he-login-button" onClick={closeMenu}>
-                  Login
-                </Link>
+                <div className="he-login-dropdown">
+                  <button
+                    type="button"
+                    className="he-login-button he-login-dropdown-trigger"
+                    aria-expanded={isLoginMenuOpen}
+                    onClick={() => setIsLoginMenuOpen((open) => !open)}
+                  >
+                    Login ▾
+                  </button>
+                  {isLoginMenuOpen && (
+                    <div className="he-login-menu" role="menu">
+                      <Link
+                        to="/login/customer"
+                        className="he-login-menu-item"
+                        onClick={closeMenu}
+                      >
+                        <img src="/images/avatars/customer.jpg" alt="" />
+                        <div>
+                          <strong>Customer Login</strong>
+                          <small>Book & track services</small>
+                        </div>
+                      </Link>
+                      <Link
+                        to="/login/provider"
+                        className="he-login-menu-item"
+                        onClick={closeMenu}
+                      >
+                        <img src="/images/avatars/provider.jpg" alt="" />
+                        <div>
+                          <strong>Provider Login</strong>
+                          <small>Manage jobs & IST slots</small>
+                        </div>
+                      </Link>
+                      <Link
+                        to="/login/admin"
+                        className="he-login-menu-item"
+                        onClick={closeMenu}
+                      >
+                        <img src="/images/avatars/admin.svg" alt="" />
+                        <div>
+                          <strong>Admin Login</strong>
+                          <small>Operations & INR reports</small>
+                        </div>
+                      </Link>
+                    </div>
+                  )}
+                </div>
                 <Link to="/register" className="he-signup-button" onClick={closeMenu}>
                   Sign up
                 </Link>

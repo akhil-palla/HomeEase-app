@@ -3,6 +3,12 @@ import { Link } from "react-router-dom";
 function NotFound() {
   return (
     <div className="not-found-page">
+      <img
+        src="/images/not-found.svg"
+        alt="Page not found"
+        className="not-found-illustration"
+      />
+
       <h1>404</h1>
 
       <h2>Page Not Found</h2>

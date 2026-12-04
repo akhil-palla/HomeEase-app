@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="HomeEase Admin Avatar">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F1EAFB" />
+      <stop offset="100%" stop-color="#DED5EC" />
+    </linearGradient>
+    <linearGradient id="suitGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#6C3BC5" />
+      <stop offset="100%" stop-color="#53269F" />
+    </linearGradient>
+  </defs>
+  <rect width="240" height="240" rx="120" fill="url(#bgGrad)" />
+  <circle cx="120" cy="92" r="38" fill="#E8B899" />
+  <path d="M84 82c3-28 24-40 42-38 18 2 32 14 33 38-7-11-18-16-38-16-17 0-28 6-37 16z" fill="#282430" />
+  <circle cx="107" cy="95" r="3.5" fill="#282430" />
+  <circle cx="133" cy="95" r="3.5" fill="#282430" />
+  <path d="M111 109c6 5 12 5 18 0" fill="none" stroke="#8F533D" stroke-width="3" stroke-linecap="round" />
+  <path d="M52 224c6-42 32-66 68-66s62 24 68 66z" fill="url(#suitGrad)" />
+  <path d="M104 158l16 32 16-32z" fill="#FFFFFF" />
+  <circle cx="174" cy="176" r="24" fill="#FFFFFF" stroke="#6C3BC5" stroke-width="4" />
+  <path d="M164 176l7 7 14-14" fill="none" stroke="#6C3BC5" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

@@ -24,7 +24,7 @@ function HomeServiceCard({ service }) {
           >
             <span aria-hidden="true">★</span>
             <strong>{service.rating}</strong>
-            <small>Sample</small>
+            <small>IST Slots Available</small>
           </div>
 
           <h3>

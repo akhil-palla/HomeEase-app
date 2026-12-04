@@ -1,45 +1,52 @@
-
 import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { services } from "../../data/services";
+import { useAuth } from "../../context/AuthContext";
+import { useBookings } from "../../context/BookingContext";
+import { useServiceArea } from "../../context/ServiceAreaContext";
+import {
+  formatINRWithCode,
+  formatISTDate,
+  formatISTTime,
+  getISTDateISO,
+  IST_TIME_SLOTS,
+} from "../../utils/formatters";
 
 function Booking() {
   const { serviceSlug } = useParams();
+  const { currentUser } = useAuth();
+  const { addBooking } = useBookings();
+  const { selectedLocation } = useServiceArea();
 
   const service = services.find(
     (item) => item.slug === serviceSlug
   );
 
+  const [today] = useState(() => getISTDateISO());
+
   const [formData, setFormData] = useState({
-    fullName: "",
-    phone: "",
+    fullName: currentUser?.fullName || "",
+    phone: currentUser?.phone || "",
     address: "",
-    city: "",
-    state: "",
+    city: selectedLocation || currentUser?.city || "Hyderabad",
+    state: "Telangana",
     postalCode: "",
     instructions: "",
-    appointmentDate: "",
+    appointmentDate: today,
     appointmentTime: "",
   });
 
   const [errors, setErrors] = useState({});
-  const [submitted, setSubmitted] = useState(false);
-
-  const today = new Date().toISOString().split("T")[0];
-
-  const timeSlots = [
-    "09:00 AM - 10:00 AM",
-    "10:00 AM - 11:00 AM",
-    "11:00 AM - 12:00 PM",
-    "12:00 PM - 01:00 PM",
-    "02:00 PM - 03:00 PM",
-    "03:00 PM - 04:00 PM",
-    "04:00 PM - 05:00 PM",
-  ];
+  const [createdBooking, setCreatedBooking] = useState(null);
 
   if (!service || !service.active) {
     return (
       <div className="booking-message">
+        <img
+          src="/images/not-found.svg"
+          alt="Service unavailable"
+          className="not-found-illustration"
+        />
         <h2>Service not available</h2>
         <p>Please choose another active service.</p>
         <Link to="/services">Browse Services</Link>
@@ -88,11 +95,11 @@ function Booking() {
     }
 
     if (formData.appointmentDate && formData.appointmentDate < today) {
-      newErrors.appointmentDate = "Choose today or a future date";
+      newErrors.appointmentDate = "Choose today or a future date (IST)";
     }
 
     if (!formData.appointmentTime) {
-      newErrors.appointmentTime = "Please select a time slot";
+      newErrors.appointmentTime = "Please select an IST time slot";
     }
 
     setErrors(newErrors);
@@ -104,40 +111,62 @@ function Booking() {
     event.preventDefault();
 
     if (!validateForm()) {
-      setSubmitted(false);
+      setCreatedBooking(null);
       return;
     }
 
-    setSubmitted(true);
+    const bookingRecord = addBooking({
+      ...formData,
+      serviceSlug: service.slug,
+      customerEmail: currentUser?.email,
+    });
+    setCreatedBooking(bookingRecord);
   }
 
-  if (submitted) {
+  if (createdBooking) {
     return (
       <div className="booking-success">
+        <img
+          src={service.image}
+          alt={service.name}
+          className="booking-success-image"
+        />
+
         <div className="success-icon">✓</div>
 
-        <h1>Booking Request Ready!</h1>
+        <h1>Booking Request Confirmed!</h1>
 
         <p>
-          Your demo booking request has been prepared successfully.
+          Your booking <strong>{createdBooking.id}</strong> has been created for{" "}
+          <strong>{formatINRWithCode(createdBooking.amountInr)}</strong>.
         </p>
 
         <div className="success-details">
-          <p><strong>Service:</strong> {service.name}</p>
-          <p><strong>Name:</strong> {formData.fullName}</p>
-          <p><strong>Date:</strong> {formData.appointmentDate}</p>
-          <p><strong>Time:</strong> {formData.appointmentTime}</p>
-          <p><strong>City:</strong> {formData.city}</p>
+          <p><strong>Booking ID:</strong> {createdBooking.id}</p>
+          <p><strong>Service:</strong> {createdBooking.service}</p>
+          <p><strong>Amount (INR):</strong> {formatINRWithCode(createdBooking.amountInr)}</p>
+          <p><strong>Customer:</strong> {createdBooking.customer}</p>
+          <p><strong>Date (IST):</strong> {formatISTDate(createdBooking.date)}</p>
+          <p><strong>Time Slot:</strong> {createdBooking.time}</p>
+          <p><strong>Booked At:</strong> {createdBooking.createdAtIST}</p>
+          <p><strong>City:</strong> {createdBooking.city}</p>
         </div>
 
         <p className="demo-note">
-          Demo only: This request has not been saved to a server
-          or confirmed by a service provider.
+          Frontend session: This booking is now visible in the Customer, Provider,
+          and Admin dashboards.
         </p>
 
-        <Link to="/services" className="booking-button">
-          Browse More Services
-        </Link>
+        <div className="d-flex flex-wrap justify-content-center gap-3">
+          {currentUser?.role === "Customer" && (
+            <Link to="/customer/dashboard" className="booking-button">
+              View in My Dashboard
+            </Link>
+          )}
+          <Link to="/services" className="btn btn-outline-primary px-4 py-2">
+            Browse More Services
+          </Link>
+        </div>
       </div>
     );
   }
@@ -145,15 +174,16 @@ function Booking() {
   return (
     <div className="booking-page">
       <div className="booking-heading">
-        <p className="booking-eyebrow">HOME SERVICE BOOKING</p>
-        <h1>Book Your Service</h1>
-        <p>Enter your details and choose your preferred appointment.</p>
+        <p className="booking-eyebrow">HOME SERVICE BOOKING · INR & IST</p>
+        <h1>Book {service.name}</h1>
+        <p>
+          Enter your address and select an Indian Standard Time (IST) slot. Current time:{" "}
+          <strong>{formatISTTime()}</strong>.
+        </p>
       </div>
 
       <div className="booking-layout">
-
         <form className="booking-form" onSubmit={handleSubmit}>
-
           <section className="form-section">
             <h2>1. Contact Information</h2>
 
@@ -167,13 +197,13 @@ function Booking() {
             />
             {errors.fullName && <p className="error">{errors.fullName}</p>}
 
-            <label>Mobile Number *</label>
+            <label>Mobile Number (+91) *</label>
             <input
               type="tel"
               name="phone"
               value={formData.phone}
               onChange={handleChange}
-              placeholder="Enter 10-digit mobile number"
+              placeholder="Enter 10-digit Indian mobile number"
               maxLength="10"
             />
             {errors.phone && <p className="error">{errors.phone}</p>}
@@ -240,9 +270,9 @@ function Booking() {
           </section>
 
           <section className="form-section">
-            <h2>3. Appointment Details</h2>
+            <h2>3. Appointment Details (IST)</h2>
 
-            <label>Preferred Date *</label>
+            <label>Preferred Date (IST) *</label>
             <input
               type="date"
               name="appointmentDate"
@@ -254,10 +284,10 @@ function Booking() {
               <p className="error">{errors.appointmentDate}</p>
             )}
 
-            <label>Choose Time Slot *</label>
+            <label>Choose Time Slot (Indian Standard Time) *</label>
 
             <div className="time-slot-grid">
-              {timeSlots.map((slot) => (
+              {IST_TIME_SLOTS.map((slot) => (
                 <button
                   type="button"
                   key={slot}
@@ -283,18 +313,26 @@ function Booking() {
             )}
 
             <p className="demo-note">
-              These are sample time slots for the frontend demo.
-              Actual availability will be checked by the backend.
+              All slots are displayed in Indian Standard Time (IST, UTC+05:30).
             </p>
           </section>
 
           <button type="submit" className="booking-button">
-            Submit Booking Request
+            Confirm Booking ({formatINRWithCode(service.priceInr)})
           </button>
-
         </form>
 
         <aside className="booking-summary">
+          {service.image && (
+            <div className="booking-summary-image-wrap">
+              <img
+                src={service.image}
+                alt={service.name}
+                className="booking-summary-image"
+              />
+            </div>
+          )}
+
           <h2>Booking Summary</h2>
 
           <div className="summary-item">
@@ -308,8 +346,13 @@ function Booking() {
           </div>
 
           <div className="summary-item">
-            <span>Pricing Basis</span>
-            <strong>{service.priceBasis}</strong>
+            <span>Service Charge</span>
+            <strong>{formatINRWithCode(service.priceInr)}</strong>
+          </div>
+
+          <div className="summary-item">
+            <span>Visit &amp; Inspection</span>
+            <strong>Included (₹0 INR)</strong>
           </div>
 
           <div className="summary-item">
@@ -317,15 +360,23 @@ function Booking() {
             <strong>{service.duration}</strong>
           </div>
 
+          <div className="summary-item">
+            <span>Time Zone</span>
+            <strong>IST (UTC+05:30)</strong>
+          </div>
+
           <hr />
 
+          <div className="summary-item summary-total">
+            <span>Estimated Total (INR)</span>
+            <strong>{formatINRWithCode(service.priceInr)}</strong>
+          </div>
+
           <p className="summary-note">
-            Final pricing and appointment confirmation will
-            follow the service and provider rules configured
-            by the HomeEase platform.
+            Pay in INR after service completion. Final appointment timing is
+            confirmed in IST.
           </p>
         </aside>
-
       </div>
     </div>
   );
