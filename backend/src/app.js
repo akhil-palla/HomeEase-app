@@ -8,6 +8,7 @@ import authRoutes from "./routes/authRoutes.js";
 import bookingRoutes from "./routes/bookingRoutes.js";
 import addressRoutes from "./routes/addressRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
+import paymentRoutes from "./routes/paymentRoutes.js";
 const app = express();
 
 // Global middleware
@@ -33,6 +34,8 @@ app.use("/api/bookings", bookingRoutes);
 app.use("/api/addresses", addressRoutes);
 // Notification routes
 app.use("/api/notifications", notificationRoutes);
+// Payment routes
+app.use("/api/payments", paymentRoutes);
 
 // 404 middleware
 app.use(notFound);

@@ -229,6 +229,8 @@ CREATE TABLE payments (
 
 CREATE INDEX idx_payments_booking_id ON payments(booking_id);
 CREATE INDEX idx_payments_user_id    ON payments(user_id);
+-- A booking can have several attempts, but only ONE successful payment
+CREATE UNIQUE INDEX uq_payments_one_success ON payments(booking_id) WHERE payment_status = 'Successful';
 
 
 -- =====================================================================
