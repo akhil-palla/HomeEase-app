@@ -209,3 +209,36 @@ export const cancelCustomerBooking = async (bookingId, userId, reason) => {
     );
     return result.rows[0] && findBookingById(bookingId);
 };
+
+// ---------------------------------------------------------------------
+// Admin: every booking, with filters and paging
+// ---------------------------------------------------------------------
+export const findAllBookings = async ({ status, city, from, to, search, limit, offset }) => {
+    const where = `
+        WHERE ($1::text IS NULL OR b.status = $1)
+          AND ($2::text IS NULL OR b.city = $2)
+          AND ($3::date IS NULL OR b.booking_date >= $3)
+          AND ($4::date IS NULL OR b.booking_date <= $4)
+          AND ($5::text IS NULL
+               OR c.full_name ILIKE '%' || $5 || '%'
+               OR c.email     ILIKE '%' || $5 || '%'
+               OR s.service_name ILIKE '%' || $5 || '%'
+               OR ('HE-' || (b.booking_id + 1000)) ILIKE $5)`;
+    const params = [status ?? null, city ?? null, from ?? null, to ?? null, search ?? null];
+
+    const result = await pool.query(
+        `${BOOKING_VIEW} ${where}
+         ORDER BY b.booking_date DESC, b.start_time DESC
+         LIMIT $6 OFFSET $7`,
+        [...params, limit, offset]
+    );
+    const total = await pool.query(
+        `SELECT COUNT(*)::int AS total
+         FROM bookings b
+         JOIN services s ON s.service_id = b.service_id
+         JOIN users c    ON c.user_id = b.user_id
+         ${where}`,
+        params
+    );
+    return { bookings: result.rows, total: total.rows[0].total };
+};
