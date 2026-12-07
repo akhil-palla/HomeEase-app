@@ -12,7 +12,8 @@ const BOOKING_VIEW = `
         c.full_name                     AS customer_name,
         c.email                         AS customer_email,
         pu.full_name                    AS provider_name,
-        pu.phone                        AS provider_phone
+        pu.phone                        AS provider_phone,
+        pp.user_id                      AS provider_user_id
     FROM bookings b
     JOIN services s            ON s.service_id = b.service_id
     JOIN users c               ON c.user_id = b.user_id
