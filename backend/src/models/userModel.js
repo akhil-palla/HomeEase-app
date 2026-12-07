@@ -31,7 +31,7 @@ export const createUser = async (userData) => {
         (full_name, email, phone, password_hash, role)
         VALUES ($1, $2, $3, $4, $5)
         RETURNING user_id, full_name, email, phone,
-                  role, created_at`,
+                  role, city, avatar_url, is_active, created_at`,
         [full_name, email, phone, password_hash, role]
     );
 
@@ -41,7 +41,8 @@ export const createUser = async (userData) => {
 //find user by ID
 export const findUserById = async (userId) => {
     const result = await pool.query(
-        `SELECT user_id,full_name,email,phone,role,created_at
+        `SELECT user_id, full_name, email, phone, role,
+                city, avatar_url, is_active, created_at
         FROM users WHERE user_id=$1`,
         [userId]
     );

@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import apiError from "../utils/ApiError.js";
+import ApiError from "../utils/ApiError.js";
 import { ROLES } from "../constants/enums.js";
 import {
     findUserByEmail,
@@ -13,7 +13,7 @@ const generateToken = (userId) => {
     return jwt.sign(
         { user_id:userId },
         process.env.JWT_SECRET,
-        {expiresIn: "1d"}
+        { expiresIn: process.env.JWT_EXPIRES_IN || "1d" }
     );
 };
 //user registration
@@ -66,8 +66,9 @@ export const loginUser = async (req,res) => {
 
     const user = await findUserByEmail(email);
 
-    if (!user) {
-        throw new ApiError(401, "Invalid Email or password");
+    // Same message for every failure, so attackers can't tell which part was wrong
+    if (!user || !user.is_active) {
+        throw new ApiError(401, "Invalid email or password");
     }
     const isPasswordValid = await bcrypt.compare(
         password,

@@ -19,8 +19,9 @@ router.post(
             .bail()
             .trim()
             .notEmpty()
+            .withMessage("Full name is required")
             .isLength({max:100})
-            .withMessage("Valid email is required"),
+            .withMessage("Full name must be at most 100 characters"),
         body("email")
             .isEmail()
             .withMessage("Valid email is required")
