@@ -13,6 +13,7 @@ import providerRoutes from "./routes/providerRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 import paymentRoutes from "./routes/paymentRoutes.js";
 import complaintRoutes from "./routes/complaintRoutes.js";
+import adminRoutes from "./routes/adminRoutes.js";
 const app = express();
 
 // Global middleware
@@ -48,6 +49,8 @@ app.use("/api/notifications", notificationRoutes);
 app.use("/api/payments", paymentRoutes);
 // Complaint routes
 app.use("/api/complaints", complaintRoutes);
+// Admin routes
+app.use("/api/admin", adminRoutes);
 
 // 404 middleware
 app.use(notFound);
