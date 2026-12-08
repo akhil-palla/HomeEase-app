@@ -10,10 +10,10 @@ import {
 import { protect } from "../middlewares/protect.js";
 import { authorize } from "../middlewares/authorize.js";
 import { validate } from "../middlewares/validate.js";
-import { ROLES } from "../constants/enums.js";
+import { ROLES, PAYMENT_STATUS } from "../constants/enums.js";
 
 const router = express.Router();
-const PAYMENT_STATUSES = ["Pending", "Successful", "Failed", "Refunded"];
+const PAYMENT_STATUSES = Object.values(PAYMENT_STATUS);
 
 router.use(protect);
 

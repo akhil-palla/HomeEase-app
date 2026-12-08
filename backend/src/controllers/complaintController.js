@@ -1,5 +1,5 @@
 import ApiError from "../utils/ApiError.js";
-import { ROLES } from "../constants/enums.js";
+import { ROLES, COMPLAINT_STATUS as STATUS_NAMES } from "../constants/enums.js";
 import { findBookingById, findProviderByUserId } from "../models/bookingModel.js";
 import { notify } from "../models/notificationModel.js";
 import {
@@ -11,7 +11,7 @@ import {
     findAdminIds
 } from "../models/complaintModel.js";
 
-export const COMPLAINT_STATUS = ["Pending", "In Progress", "Resolved", "Rejected"];
+export const COMPLAINT_STATUS = Object.values(STATUS_NAMES);
 export const COMPLAINT_PRIORITY = ["Low", "Medium", "High"];
 const CLOSED = ["Resolved", "Rejected"];
 
