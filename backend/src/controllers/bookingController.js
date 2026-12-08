@@ -14,6 +14,7 @@ import {
     moveProviderBooking,
     cancelCustomerBooking
 } from "../models/bookingModel.js";
+import { notify } from "../models/notificationModel.js";
 
 // Booking statuses exactly as the database stores them.
 // TODO: switch to BOOKING_STATUS from enums.js once Pavani updates it
@@ -134,6 +135,10 @@ export const createNewBooking = async (req, res) => {
         special_instructions
     });
 
+    await notify(req.user.user_id, "Booking received",
+        `Your ${booking.service_name} booking ${booking.booking_code} is waiting for a provider.`,
+        "booking", booking.booking_id);
+
     res.status(201).json({
         success: true,
         message: "Booking created successfully",
@@ -152,6 +157,11 @@ export const cancelBooking = async (req, res) => {
     const booking = await cancelCustomerBooking(req.params.id, req.user.user_id, req.body.cancel_reason);
     if (!booking) {
         throw new ApiError(400, "Only your own Pending or Accepted bookings can be cancelled");
+    }
+    if (booking.provider_user_id) {
+        await notify(booking.provider_user_id, "Booking cancelled",
+            `${booking.customer_name} cancelled ${booking.booking_code} (${booking.service_name}).`,
+            "booking", booking.booking_id);
     }
     res.status(200).json({ success: true, message: "Booking cancelled", booking });
 };
@@ -217,6 +227,12 @@ const decide = (newStatus) => async (req, res) => {
     if (!booking) {
         throw new ApiError(409, "This booking is no longer open");
     }
+    await notify(booking.user_id,
+        newStatus === STATUS.ACCEPTED ? "Booking accepted" : "Booking not accepted",
+        newStatus === STATUS.ACCEPTED
+            ? `${booking.provider_name} accepted your ${booking.service_name} booking ${booking.booking_code}.`
+            : `Your ${booking.service_name} booking ${booking.booking_code} could not be accepted. Please book another slot.`,
+        "booking", booking.booking_id);
 
     res.status(200).json({
         success: true,
@@ -248,6 +264,12 @@ export const updateBookingStatus = async (req, res) => {
     if (!booking) {
         throw new ApiError(409, "Booking was changed by someone else, please refresh");
     }
+    await notify(booking.user_id,
+        allowedNext === STATUS.COMPLETED ? "Job completed" : "Job started",
+        allowedNext === STATUS.COMPLETED
+            ? `${booking.provider_name} completed ${booking.booking_code}. You can now pay for the service.`
+            : `${booking.provider_name} has started working on ${booking.booking_code}.`,
+        "booking", booking.booking_id);
 
     res.status(200).json({ success: true, message: `Booking marked ${allowedNext}`, booking });
 };
