@@ -67,8 +67,8 @@ export const loginUser = async (req,res) => {
     const user = await findUserByEmail(email);
 
     // Same message for every failure, so attackers can't tell which part was wrong
-    if (!user || !user.is_active) {
-        throw new ApiError(401, "Invalid email or password");
+    if (!user) {
+    throw new ApiError(401, "Invalid email or password");
     }
     const isPasswordValid = await bcrypt.compare(
         password,
