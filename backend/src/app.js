@@ -5,6 +5,7 @@ import morgan from "morgan";
 import { notFound } from "./middlewares/notFound.js";
 import { errorHandler } from "./middlewares/errorHandler.js";
 import authRoutes from "./routes/authRoutes.js";
+import bookingRoutes from "./routes/bookingRoutes.js";
 import categoryRoutes from "./routes/categoryRoutes.js";
 import serviceRoutes from "./routes/serviceRoutes.js";
 import providerRoutes from "./routes/providerRoutes.js";
@@ -27,12 +28,15 @@ app.get("/", (req, res) => {
 // API routes
 // Authentication routes
 app.use("/api/auth",authRoutes)
-//category routes
+// Booking routes
+app.use("/api/bookings", bookingRoutes);
+// Category routes
 app.use("/api/categories", categoryRoutes);
-//service routes
-app.use("/api/services",serviceRoutes);
-//provider routes
+// Service routes
+app.use("/api/services", serviceRoutes);
+// Provider routes
 app.use("/api/providers", providerRoutes);
+
 // 404 middleware
 app.use(notFound);
 
