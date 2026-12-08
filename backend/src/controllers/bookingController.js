@@ -15,6 +15,7 @@ import {
     cancelCustomerBooking
 } from "../models/bookingModel.js";
 import { notify } from "../models/notificationModel.js";
+import { refundBookingPayment } from "../models/paymentModel.js";
 
 // Booking statuses exactly as the database stores them.
 // TODO: switch to BOOKING_STATUS from enums.js once Pavani updates it
@@ -157,6 +158,14 @@ export const cancelBooking = async (req, res) => {
     const booking = await cancelCustomerBooking(req.params.id, req.user.user_id, req.body.cancel_reason);
     if (!booking) {
         throw new ApiError(400, "Only your own Pending or Accepted bookings can be cancelled");
+    }
+    // Already paid? Give the money back automatically.
+    const refunded = await refundBookingPayment(booking.booking_id);
+    if (refunded) {
+        booking.payment_status = "Refunded";
+        await notify(req.user.user_id, "Payment refunded",
+            `₹${refunded.amount} for ${booking.booking_code} will be refunded.`,
+            "payment", booking.booking_id);
     }
     if (booking.provider_user_id) {
         await notify(booking.provider_user_id, "Booking cancelled",

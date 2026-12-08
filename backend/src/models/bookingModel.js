@@ -13,12 +13,20 @@ const BOOKING_VIEW = `
         c.email                         AS customer_email,
         pu.full_name                    AS provider_name,
         pu.phone                        AS provider_phone,
-        pp.user_id                      AS provider_user_id
+        pp.user_id                      AS provider_user_id,
+        COALESCE(pay.payment_status, 'Pending') AS payment_status
     FROM bookings b
     JOIN services s            ON s.service_id = b.service_id
     JOIN users c               ON c.user_id = b.user_id
     LEFT JOIN provider_profiles pp ON pp.provider_id = b.provider_id
     LEFT JOIN users pu         ON pu.user_id = pp.user_id
+    -- the latest payment attempt decides what the UI shows (Pending / Successful / Refunded ...)
+    LEFT JOIN LATERAL (
+        SELECT payment_status FROM payments p
+        WHERE p.booking_id = b.booking_id
+        ORDER BY p.payment_date DESC, p.payment_id DESC
+        LIMIT 1
+    ) pay ON true
 `;
 
 // ---------------------------------------------------------------------
