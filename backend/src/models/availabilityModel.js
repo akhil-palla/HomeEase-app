@@ -147,7 +147,7 @@ export const getAvailableSlots = async (providerId) => {
         FROM availability
         WHERE provider_id = $1
         AND is_available = true
-        AND available_date + start_time > LOCALTIMESTAMP
+        AND available_date + start_time > (now() AT TIME ZONE 'Asia/Kolkata')
         ORDER BY available_date ASC, start_time ASC
     `, [providerId]);
 

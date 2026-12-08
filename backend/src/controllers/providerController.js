@@ -2,6 +2,8 @@ import * as providerModel from "../models/providerModel.js";
 import * as availabilityModel from "../models/availabilityModel.js";
 import { getServiceById } from "../models/serviceModel.js";
 import ApiError from "../utils/ApiError.js";
+import { CITIES } from "../constants/enums.js";
+import { findUserById } from "../models/userModel.js";
 
 // Helper: Get logged-in provider profile
 const getLoggedInProvider = async (req) => {
@@ -27,9 +29,17 @@ export const createProviderProfile = async (req, res) => {
         throw new ApiError(409, "Provider profile already exists");
     }
 
+    // Bookings match jobs by city, so every provider needs one
+    const user = await findUserById(userId);
+    const city = req.body.city ?? user?.city;
+
+    if (!city || !CITIES.includes(city)) {
+        throw new ApiError(400, `city is required and must be one of: ${CITIES.join(", ")}`);
+    }
+
     const provider = await providerModel.createProviderProfile(
         userId,
-        req.body
+        { ...req.body, city }
     );
 
     res.status(201).json({
@@ -51,23 +61,15 @@ export const getMyProfile = async (req, res) => {
 
 // Update provider profile
 export const updateProviderProfile = async (req, res) => {
-    const existing = await getLoggedInProvider(req);
+    await getLoggedInProvider(req);
+
+    if (req.body.city !== undefined && !CITIES.includes(req.body.city)) {
+        throw new ApiError(400, `city must be one of: ${CITIES.join(", ")}`);
+    }
 
     const provider = await providerModel.updateProviderProfile(
         req.user.user_id,
-        {
-            experience_years:
-                req.body.experience_years ?? existing.experience_years,
-
-            qualification:
-                req.body.qualification !== undefined
-                    ? req.body.qualification
-                    : existing.qualification,
-
-            availability_status:
-                req.body.availability_status ??
-                existing.availability_status
-        }
+        req.body
     );
 
     res.status(200).json({
@@ -77,9 +79,9 @@ export const updateProviderProfile = async (req, res) => {
     });
 };
 
-// Get all verified and available providers
+// Get all approved and available providers (optional ?city=Hyderabad)
 export const getAllProviders = async (req, res) => {
-    const providers = await providerModel.getAllProviders();
+    const providers = await providerModel.getAllProviders({ city: req.query.city });
 
     res.status(200).json({
         success: true,
@@ -93,9 +95,11 @@ export const getProviderById = async (req, res) => {
         req.params.id
     );
 
-    if (!provider || provider.verification_status !== "verified") {
+    if (!provider || provider.verification_status !== "approved" || !provider.user_is_active) {
         throw new ApiError(404, "Provider not found");
     }
+
+    delete provider.user_is_active;
 
     res.status(200).json({
         success: true,
@@ -172,17 +176,7 @@ export const updateProviderService = async (req, res) => {
     const service = await providerModel.updateProviderService(
         provider.provider_id,
         req.params.id,
-        {
-            price: req.body.price ?? existing.price,
-            description:
-                req.body.description !== undefined
-                    ? req.body.description
-                    : existing.description,
-            experience_years:
-                req.body.experience_years ?? existing.experience_years,
-            availability:
-                req.body.availability ?? existing.availability
-        }
+        req.body
     );
 
     if (!service) {
@@ -211,7 +205,7 @@ export const deleteProviderService = async (req, res) => {
 
     res.status(200).json({
         success: true,
-        message: "Provider service deactivated successfully"
+        message: "Service removed from your list"
     });
 };
 
@@ -385,12 +379,12 @@ export const getAvailableSlots = async (req, res) => {
         req.params.id
     );
 
-    if (!provider || provider.verification_status !== "verified") {
+    if (!provider || provider.verification_status !== "approved" || !provider.user_is_active) {
         throw new ApiError(404, "Provider not found");
     }
 
     const availability =
-        provider.availability_status === "available"
+        provider.is_available
             ? await availabilityModel.getAvailableSlots(
                 provider.provider_id
             )

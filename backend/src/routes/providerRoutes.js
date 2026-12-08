@@ -1,5 +1,5 @@
 import express from "express";
-import { body, param } from "express-validator";
+import { body, param, query } from "express-validator";
 
 import * as providerController from "../controllers/providerController.js";
 
@@ -25,6 +25,22 @@ const validateId = [
 
 // Provider profile validation
 const profileValidation = [
+    body("specialty")
+        .optional({ values: "null" })
+        .isString()
+        .bail()
+        .trim()
+        .isLength({ max: 150 })
+        .withMessage("Specialty cannot exceed 150 characters"),
+
+    body("city")
+        .optional()
+        .isString()
+        .bail()
+        .trim()
+        .notEmpty()
+        .withMessage("City can't be empty"),
+
     body("experience_years")
         .optional()
         .isInt({ min: 0, max: 2147483647 })
@@ -43,10 +59,10 @@ const profileValidation = [
 const updateProfileValidation = [
     ...profileValidation,
 
-    body("availability_status")
+    body("is_available")
         .optional()
-        .isIn(["available", "unavailable"])
-        .withMessage("Invalid availability status")
+        .isBoolean({ strict: true })
+        .withMessage("is_available must be true or false")
 ];
 
 // Add provider service validation
@@ -56,6 +72,7 @@ const addServiceValidation = [
         .withMessage("Valid service ID is required"),
 
     body("price")
+        .optional({ values: "null" })
         .isFloat({ min: 0, max: 99999999.99 })
         .withMessage("Invalid service price"),
 
@@ -85,12 +102,7 @@ const updateServiceValidation = [
     body("experience_years")
         .optional()
         .isInt({ min: 0, max: 2147483647 })
-        .withMessage("Invalid experience"),
-
-    body("availability")
-        .optional()
-        .isBoolean({ strict: true })
-        .withMessage("Availability must be a boolean")
+        .withMessage("Invalid experience")
 ];
 
 // Availability validation
@@ -223,6 +235,8 @@ router.delete(
 
 router.get(
     "/",
+    query("city").optional().isString().isLength({ max: 100 }),
+    validate,
     providerController.getAllProviders
 );
 
