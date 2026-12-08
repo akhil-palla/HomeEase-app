@@ -1,12 +1,43 @@
 import * as categoryModel from "../models/categoryModel.js";
 import ApiError from "../utils/ApiError.js";
 
+// "Pest Control & Sanitation" -> "pest-control-and-sanitation"
+const makeSlug = (text) =>
+    text.toLowerCase()
+        .replace(/&/g, " and ")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+
+// A duplicate name or slug breaks a unique rule in the database (code 23505)
+const saveCategory = async (save) => {
+    try {
+        return await save();
+    } catch (error) {
+        if (error.code === "23505") {
+            throw new ApiError(409, "A category with this name or slug already exists");
+        }
+        throw error;
+    }
+};
+
 // Get all categories
+// Public: active only. Admin: GET /api/categories/all includes hidden ones.
 export const getAllCategories = async (req, res) => {
     const categories = await categoryModel.getAllCategories();
 
     res.status(200).json({
         success: true,
+        count: categories.length,
+        categories
+    });
+};
+
+export const getAllCategoriesForAdmin = async (req, res) => {
+    const categories = await categoryModel.getAllCategories({ includeInactive: true });
+
+    res.status(200).json({
+        success: true,
+        count: categories.length,
         categories
     });
 };
@@ -29,7 +60,15 @@ export const getCategoryById = async (req, res) => {
 
 // Create category
 export const createCategory = async (req, res) => {
-    const category = await categoryModel.createCategory(req.body);
+    const slug = req.body.slug || makeSlug(req.body.category_name);
+
+    if (!slug) {
+        throw new ApiError(400, "Category name must contain letters or numbers");
+    }
+
+    const category = await saveCategory(() =>
+        categoryModel.createCategory({ ...req.body, slug })
+    );
 
     res.status(201).json({
         success: true,
@@ -38,11 +77,10 @@ export const createCategory = async (req, res) => {
     });
 };
 
-// Update category
+// Update category (only the fields sent are changed)
 export const updateCategory = async (req, res) => {
-    const category = await categoryModel.updateCategory(
-        req.params.id,
-        req.body
+    const category = await saveCategory(() =>
+        categoryModel.updateCategory(req.params.id, req.body)
     );
 
     if (!category) {
@@ -56,7 +94,7 @@ export const updateCategory = async (req, res) => {
     });
 };
 
-// Delete category
+// Delete category = hide it (is_active = false)
 export const deleteCategory = async (req, res) => {
     const category = await categoryModel.deleteCategory(
         req.params.id
@@ -68,6 +106,6 @@ export const deleteCategory = async (req, res) => {
 
     res.status(200).json({
         success: true,
-        message: "Category deleted successfully"
+        message: "Category hidden. Send PUT with { \"is_active\": true } to show it again."
     });
 };
