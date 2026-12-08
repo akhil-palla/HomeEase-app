@@ -6,6 +6,7 @@ import { notFound } from "./middlewares/notFound.js";
 import { errorHandler } from "./middlewares/errorHandler.js";
 import authRoutes from "./routes/authRoutes.js";
 import categoryRoutes from "./routes/categoryRoutes.js";
+import serviceRoutes from "./routes/serviceRoutes.js";
 const app = express();
 
 // Global middleware
@@ -27,6 +28,8 @@ app.get("/", (req, res) => {
 app.use("/api/auth",authRoutes)
 //category routes
 app.use("/api/categories", categoryRoutes);
+//service routes
+app.use("/api/services",serviceRoutes);
 // 404 middleware
 app.use(notFound);
 
