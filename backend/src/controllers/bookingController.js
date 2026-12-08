@@ -1,5 +1,5 @@
 import ApiError from "../utils/ApiError.js";
-import { ROLES, CITIES } from "../constants/enums.js";
+import { ROLES, CITIES, BOOKING_STATUS } from "../constants/enums.js";
 import {
     findActiveService,
     findAddressOfUser,
@@ -17,17 +17,8 @@ import {
 import { notify } from "../models/notificationModel.js";
 import { refundBookingPayment } from "../models/paymentModel.js";
 
-// Booking statuses exactly as the database stores them.
-// TODO: switch to BOOKING_STATUS from enums.js once Pavani updates it
-// to these values (it currently has lowercase ones the DB rejects).
-export const STATUS = {
-    PENDING: "Pending",
-    ACCEPTED: "Accepted",
-    IN_PROGRESS: "In Progress",
-    COMPLETED: "Completed",
-    REJECTED: "Rejected",
-    CANCELLED: "Cancelled"
-};
+// Booking statuses come from constants/enums.js (one place for all status names)
+export const STATUS = BOOKING_STATUS;
 
 // Which step a provider is allowed to take from each status
 const PROVIDER_NEXT_STEP = {
