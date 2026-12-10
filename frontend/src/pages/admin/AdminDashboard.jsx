@@ -1,122 +1,131 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ROLE_AVATARS, useAuth } from "../../context/AuthContext";
 import { useBookings } from "../../context/BookingContext";
-import { services as catalogServices } from "../../data/services";
+import { useCatalog } from "../../context/CatalogContext";
+import FeedbackState from "../../components/FeedbackState";
+import { api } from "../../services/api";
 import {
   ensureISTLabel,
   formatINRWithCode,
   formatISTDate,
+  formatISTDateTime,
   formatISTTime,
   IST_SERVICE_HOURS,
 } from "../../utils/formatters";
 
-const initialProviders = [
-  {
-    id: 1,
-    name: "Arjun Kumar",
-    avatar: "/images/avatars/provider.jpg",
-    service: "Home Cleaning",
-    serviceImage: "/images/home-cleaning.jpg",
-    city: "Hyderabad",
-    status: "Pending",
-  },
-  {
-    id: 2,
-    name: "Ravi Kumar",
-    avatar: "/images/avatars/provider.jpg",
-    service: "Plumbing",
-    serviceImage: "/images/plumbing.jpg",
-    city: "Bengaluru",
-    status: "Approved",
-  },
-  {
-    id: 3,
-    name: "Suresh Reddy",
-    avatar: "/images/avatars/provider.jpg",
-    service: "Electrician",
-    serviceImage: "/images/Electrician.jpg",
-    city: "Pune",
-    status: "Pending",
-  },
-];
-
-const demoCustomers = [
-  {
-    name: "Rahul Sharma",
-    email: "customer@homeease.demo",
-    city: "Hyderabad",
-    totalSpentInr: 1998,
-    lastActiveIST: "Today, 01:10 PM IST",
-    avatar: "/images/avatars/customer.jpg",
-  },
-  {
-    name: "Priya Reddy",
-    email: "priya@example.com",
-    city: "Hyderabad",
-    totalSpentInr: 599,
-    lastActiveIST: "Today, 10:30 AM IST",
-    avatar: "/images/avatars/customer.jpg",
-  },
-  {
-    name: "Kiran Kumar",
-    email: "kiran@example.com",
-    city: "Hyderabad",
-    totalSpentInr: 799,
-    lastActiveIST: "02 Dec 2026, 04:45 PM IST",
-    avatar: "/images/avatars/customer.jpg",
-  },
-];
+const VERIFICATION_LABELS = {
+  pending: "Pending",
+  approved: "Approved",
+  rejected: "Rejected",
+};
 
 function AdminDashboard() {
   const { currentUser } = useAuth();
-  const { bookings, updateBookingStatus } = useBookings();
+  const { bookings, error: bookingsError, refreshBookings } = useBookings();
+  const { services: catalogServices, categories, reloadCatalog } = useCatalog();
 
   const [activeTab, setActiveTab] = useState("overview");
-  const [providers, setProviders] = useState(initialProviders);
-  const [servicesList, setServicesList] = useState(
-    catalogServices.slice(0, 8).map((item) => ({
-      name: item.name,
-      image: item.image,
-      priceInr: item.priceInr,
-      duration: item.duration,
-    }))
-  );
+  const [stats, setStats] = useState(null);
+  const [providerRows, setProviderRows] = useState([]);
+  const [customerRows, setCustomerRows] = useState([]);
+  const [complaints, setComplaints] = useState([]);
   const [newService, setNewService] = useState("");
   const [newServicePrice, setNewServicePrice] = useState("699");
+  const [newServiceCategory, setNewServiceCategory] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState("");
 
-  function updateProvider(id, newStatus) {
-    setProviders((previous) =>
-      previous.map((provider) =>
-        provider.id === id
-          ? { ...provider, status: newStatus }
-          : provider
-      )
-    );
+  // GET dashboard stats, providers, customers and complaints in one go
+  const loadAdminData = useCallback(async () => {
+    try {
+      const [statsData, providerData, customerData, complaintData] = await Promise.all([
+        api.get("/api/admin/dashboard"),
+        api.get("/api/admin/providers?limit=100"),
+        api.get("/api/admin/users?role=customer&limit=100"),
+        api.get("/api/complaints?limit=100"),
+      ]);
+      setStats(statsData.stats);
+      setProviderRows(providerData.providers);
+      setCustomerRows(customerData.users);
+      setComplaints(complaintData.complaints);
+    } catch (error) {
+      setActionError(error.message);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadAdminData();
+  }, [loadAdminData]);
+
+  async function runAction(action) {
+    setActionError("");
+    setBusy(true);
+    try {
+      await action();
+    } catch (error) {
+      setActionError(error.message);
+    } finally {
+      setBusy(false);
+    }
   }
 
+  // PATCH /api/admin/providers/:id/verification { verification_status }
+  function updateProvider(providerId, newStatus) {
+    runAction(async () => {
+      await api.patch(`/api/admin/providers/${providerId}/verification`, {
+        verification_status: newStatus.toLowerCase(),
+      });
+      await loadAdminData();
+    });
+  }
+
+  // POST /api/admin/services { category_slug, service_name, base_price }
   function addService() {
     const serviceName = newService.trim();
-    if (
-      !serviceName ||
-      servicesList.some(
-        (item) => item.name.toLowerCase() === serviceName.toLowerCase()
-      )
-    ) {
-      return;
-    }
-
-    setServicesList((previous) => [
-      ...previous,
-      {
-        name: serviceName,
-        image: "/images/feature-quality.jpg",
-        priceInr: Number(newServicePrice) > 0 ? Number(newServicePrice) : 699,
-        duration: "1–2 hrs",
-      },
-    ]);
-    setNewService("");
-    setNewServicePrice("699");
+    if (!serviceName || !newServiceCategory) return;
+    runAction(async () => {
+      await api.post("/api/admin/services", {
+        category_slug: newServiceCategory,
+        service_name: serviceName,
+        base_price: Number(newServicePrice) > 0 ? Number(newServicePrice) : 0,
+      });
+      setNewService("");
+      setNewServicePrice("699");
+      await reloadCatalog();
+    });
   }
+
+  const providers = providerRows.map((provider) => {
+    const category = categories.find((item) =>
+      item.name.toLowerCase().includes((provider.specialty || "").split(" ")[0].toLowerCase())
+    );
+    return {
+      id: provider.provider_id,
+      name: provider.full_name,
+      email: provider.email,
+      avatar: provider.avatar_url || "/images/avatars/provider.jpg",
+      service: provider.specialty || `${provider.services_offered} service(s)`,
+      serviceImage: category?.image || "/images/home-cleaning.jpg",
+      city: provider.city,
+      status: VERIFICATION_LABELS[provider.verification_status] || provider.verification_status,
+    };
+  });
+
+  const paidBookings = bookings.filter((booking) => booking.payment === "Paid");
+
+  const customers = customerRows.map((customer) => ({
+    name: customer.full_name,
+    email: customer.email,
+    city: customer.city || "—",
+    avatar: customer.avatar_url || "/images/avatars/customer.jpg",
+    totalSpentInr: paidBookings
+      .filter((booking) => booking.customerEmail === customer.email)
+      .reduce((sum, booking) => sum + booking.amountInr, 0),
+    joinedIST: formatISTDate(customer.created_at),
+    isActive: customer.is_active,
+  }));
+
+  const servicesList = catalogServices;
 
   const pendingProviders = providers.filter(
     (provider) => provider.status === "Pending"
@@ -126,16 +135,13 @@ function AdminDashboard() {
     (booking) => booking.status === "Completed"
   ).length;
 
-  const paidBookings = bookings.filter(
-    (booking) => booking.payment === "Paid"
-  );
+  const totalPaidInr = stats
+    ? Number(stats.revenue_collected) || 0
+    : paidBookings.reduce((sum, item) => sum + item.amountInr, 0);
 
-  const totalPaidInr = paidBookings.reduce(
-    (sum, item) => sum + (Number(item.amountInr) || 0),
-    0
-  );
-
-  const totalBookingValueInr = bookings.reduce(
+  const totalBookingValueInr = bookings
+    .filter((item) => !["Cancelled", "Rejected"].includes(item.status))
+    .reduce(
     (sum, item) => sum + (Number(item.amountInr) || 0),
     0
   );
@@ -187,6 +193,16 @@ function AdminDashboard() {
         </aside>
 
         <main className="dashboard-content">
+          {actionError && <p className="error">{actionError}</p>}
+          {bookingsError && (
+            <FeedbackState
+              type="error"
+              title="Could not load bookings"
+              message={bookingsError}
+              actionLabel="Try again"
+              onAction={refreshBookings}
+            />
+          )}
           {activeTab === "overview" && (
             <>
               <h2>Platform Overview</h2>
@@ -194,7 +210,7 @@ function AdminDashboard() {
               <div className="dashboard-stats customer-stats-grid">
                 <div className="dashboard-stat">
                   <span>Total Customers</span>
-                  <strong>120</strong>
+                  <strong>{stats?.total_customers ?? customers.length}</strong>
                 </div>
 
                 <div className="dashboard-stat">
@@ -241,11 +257,11 @@ function AdminDashboard() {
                       <th>Customer</th>
                       <th>City</th>
                       <th>Total Spent (INR)</th>
-                      <th>Last Active (IST)</th>
+                      <th>Joined (IST)</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {demoCustomers.map((customer) => (
+                    {customers.map((customer) => (
                       <tr key={customer.email}>
                         <td>
                           <div className="table-entity-cell">
@@ -262,7 +278,7 @@ function AdminDashboard() {
                         </td>
                         <td>{customer.city}</td>
                         <td><strong>{formatINRWithCode(customer.totalSpentInr)}</strong></td>
-                        <td>{customer.lastActiveIST}</td>
+                        <td>{customer.joinedIST}{!customer.isActive && " · Deactivated"}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -297,7 +313,10 @@ function AdminDashboard() {
                               alt={provider.name}
                               className="table-avatar"
                             />
-                            <strong>{provider.name}</strong>
+                            <div>
+                              <strong>{provider.name}</strong>
+                              <small>{provider.email}</small>
+                            </div>
                           </div>
                         </td>
                         <td>
@@ -321,18 +340,16 @@ function AdminDashboard() {
                             <>
                               <button
                                 className="small-action accept"
-                                onClick={() =>
-                                  updateProvider(provider.id, "Approved")
-                                }
+                                disabled={busy}
+                                onClick={() => updateProvider(provider.id, "Approved")}
                               >
                                 Approve
                               </button>
 
                               <button
                                 className="small-action reject"
-                                onClick={() =>
-                                  updateProvider(provider.id, "Rejected")
-                                }
+                                disabled={busy}
+                                onClick={() => updateProvider(provider.id, "Rejected")}
                               >
                                 Reject
                               </button>
@@ -357,7 +374,7 @@ function AdminDashboard() {
                 <h3>Configured Services</h3>
 
                 {servicesList.map((service) => (
-                  <div className="service-row" key={service.name}>
+                  <div className="service-row" key={service.id}>
                     <div className="table-entity-cell">
                       <img
                         src={service.image}
@@ -376,6 +393,18 @@ function AdminDashboard() {
                 ))}
 
                 <div className="dashboard-form-row">
+                  <select
+                    value={newServiceCategory}
+                    onChange={(event) => setNewServiceCategory(event.target.value)}
+                    style={{ maxWidth: "190px" }}
+                  >
+                    <option value="">Category</option>
+                    {categories.map((category) => (
+                      <option key={category.slug} value={category.slug}>
+                        {category.name}
+                      </option>
+                    ))}
+                  </select>
                   <input
                     value={newService}
                     onChange={(event) => setNewService(event.target.value)}
@@ -393,6 +422,7 @@ function AdminDashboard() {
                   <button
                     className="dashboard-primary-btn"
                     onClick={addService}
+                    disabled={busy || !newService.trim() || !newServiceCategory}
                   >
                     Add Service
                   </button>
@@ -443,22 +473,9 @@ function AdminDashboard() {
                           <strong>{formatINRWithCode(booking.amountInr)}</strong>
                         </td>
                         <td>
-                          <select
-                            value={booking.status}
-                            onChange={(event) =>
-                              updateBookingStatus(
-                                booking.id,
-                                event.target.value
-                              )
-                            }
-                          >
-                            <option>Pending</option>
-                            <option>Accepted</option>
-                            <option>Rejected</option>
-                            <option>In Progress</option>
-                            <option>Completed</option>
-                            <option>Cancelled</option>
-                          </select>
+                          {/* Status is changed by the customer (cancel) and the provider (accept, start, complete) */}
+                          <span className="status-label">{booking.status}</span>
+                          <small>{booking.provider}</small>
                         </td>
                       </tr>
                     ))}
@@ -519,35 +536,35 @@ function AdminDashboard() {
             <>
               <h2>Reviews &amp; Complaints</h2>
 
-              <div className="dashboard-panel dashboard-banner-panel">
-                <img
-                  src="/images/subcategories/full-home-cleaning.jpg"
-                  alt="Full Home Cleaning review"
-                  className="dashboard-panel-feature-img"
+              {complaints.length === 0 && (
+                <FeedbackState
+                  type="empty"
+                  title="No complaints"
+                  message="Complaints raised by customers will appear here."
                 />
-                <div>
-                  <h3>Customer Review · HE-1001</h3>
-                  <p><strong>Customer:</strong> Rahul Sharma</p>
-                  <p><strong>Service:</strong> Full Home Cleaning ({formatINRWithCode(1499)})</p>
-                  <p><strong>Rating:</strong> 5 / 5 · <strong>Submitted:</strong> 03 Dec 2026, 12:15 PM IST</p>
-                  <p><strong>Feedback:</strong> Punctual IST arrival and spotless work.</p>
-                </div>
-              </div>
+              )}
 
-              <div className="dashboard-panel dashboard-banner-panel">
-                <img
-                  src="/images/subcategories/bathroom-cleaning.jpg"
-                  alt="Bathroom Cleaning complaint"
-                  className="dashboard-panel-feature-img"
-                />
-                <div>
-                  <h3>Support Follow-up · HE-1002</h3>
-                  <p><strong>Booking:</strong> HE-1002 ({formatINRWithCode(599)})</p>
-                  <p><strong>Logged:</strong> 03 Dec 2026, 02:40 PM IST</p>
-                  <p><strong>Issue:</strong> Customer requested a follow-up inspection.</p>
-                  <p><strong>Status:</strong> Open</p>
+              {complaints.map((complaint) => (
+                <div className="dashboard-panel" key={complaint.complaint_id}>
+                  <h3>
+                    {complaint.subject}
+                    {complaint.booking_code && ` · ${complaint.booking_code}`}
+                  </h3>
+                  <p><strong>From:</strong> {complaint.user_name} ({complaint.user_email})</p>
+                  {complaint.service_name && (
+                    <p><strong>Service:</strong> {complaint.service_name}</p>
+                  )}
+                  <p><strong>Logged:</strong> {formatISTDateTime(complaint.created_at)}</p>
+                  <p><strong>Issue:</strong> {complaint.description}</p>
+                  <p>
+                    <strong>Status:</strong> {complaint.status} · <strong>Priority:</strong>{" "}
+                    {complaint.priority}
+                  </p>
+                  {complaint.admin_response && (
+                    <p><strong>Response:</strong> {complaint.admin_response}</p>
+                  )}
                 </div>
-              </div>
+              ))}
             </>
           )}
 

@@ -1,10 +1,25 @@
 import { useParams, Link } from "react-router-dom";
 
-import { services } from "../../data/services";
-import { categories } from "../../data/categories";
+import { useCatalog } from "../../context/CatalogContext";
+import FeedbackState from "../../components/FeedbackState";
 
 function ServiceDetails() {
   const { serviceSlug } = useParams();
+  const { services, categories, loading, error, reloadCatalog } = useCatalog();
+
+  if (loading || error) {
+    return (
+      <div className="container py-5">
+        <FeedbackState
+          type={loading ? "loading" : "error"}
+          title={loading ? "Loading service..." : "Could not load this service"}
+          message={loading ? "Fetching service details." : error}
+          actionLabel={error ? "Try again" : undefined}
+          onAction={error ? reloadCatalog : undefined}
+        />
+      </div>
+    );
+  }
 
   const service = services.find(
     (item) => item.slug === serviceSlug

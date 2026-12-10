@@ -9,15 +9,18 @@ import "./index.css";
 import App from "./App.jsx";
 import { AuthProvider } from "./context/AuthContext";
 import { BookingProvider } from "./context/BookingContext";
+import { CatalogProvider } from "./context/CatalogContext";
 
 ReactDom.createRoot(
   document.getElementById("root")
 ).render(
   <React.StrictMode>
     <AuthProvider>
-      <BookingProvider>
-        <App />
-      </BookingProvider>
+      <CatalogProvider>
+        <BookingProvider>
+          <App />
+        </BookingProvider>
+      </CatalogProvider>
     </AuthProvider>
   </React.StrictMode>
 );

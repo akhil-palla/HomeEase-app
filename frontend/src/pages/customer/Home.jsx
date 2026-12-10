@@ -4,7 +4,7 @@ import Footer from "../../components/Footer";
 import ServiceCard from "../../components/ServiceCard";
 import HomeServiceCard from "../../components/HomeServiceCard";
 import Categories from "../../data/categories";
-import { services } from "../../data/services";
+import { useCatalog } from "../../context/CatalogContext";
 import { useServiceArea } from "../../context/ServiceAreaContext";
 import { formatINRWithCode, IST_SERVICE_HOURS } from "../../utils/formatters";
 
@@ -62,13 +62,15 @@ const serviceRatings = {
   "tap-repair": "4.6",
 };
 
-const featuredServices = services
-  .filter((service) => service.active && serviceRatings[service.slug])
-  .map((service) => ({
-    ...service,
-    rating: serviceRatings[service.slug],
-    price: formatINRWithCode(service.priceInr),
-  }));
+function buildFeaturedServices(services) {
+  return services
+    .filter((service) => service.active && serviceRatings[service.slug])
+    .map((service) => ({
+      ...service,
+      rating: serviceRatings[service.slug],
+      price: formatINRWithCode(service.priceInr),
+    }));
+}
 
 const whyChooseFeatures = [
   {
@@ -90,6 +92,8 @@ const whyChooseFeatures = [
 
 function Home() {
   const { selectedLocation } = useServiceArea();
+  const { services } = useCatalog();
+  const featuredServices = buildFeaturedServices(services);
   const location = useLocation();
 
   useEffect(() => {

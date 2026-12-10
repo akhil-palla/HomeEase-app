@@ -18,6 +18,7 @@ function Register() {
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -56,7 +57,7 @@ function Register() {
     return Object.keys(newErrors).length === 0;
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     setMessage("");
 
@@ -64,7 +65,9 @@ function Register() {
       return;
     }
 
-    const result = registerUser(formData);
+    setSubmitting(true);
+    const result = await registerUser(formData);
+    setSubmitting(false);
 
     if (!result.success) {
       setMessage(result.message);
@@ -220,8 +223,8 @@ function Register() {
               <p className="error">{errors.confirmPassword}</p>
             )}
 
-            <button type="submit" className="auth-button">
-              Create {formData.role} Account
+            <button type="submit" className="auth-button" disabled={submitting}>
+              {submitting ? "Creating account..." : `Create ${formData.role} Account`}
             </button>
           </form>
 
