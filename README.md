@@ -211,6 +211,71 @@ HomeEase-app/
 | DELETE | /api/providers/availability/:id | Deactivate availability |
 | GET | /api/providers/:id/availability | Get public slots |
 
+
+### Address Management
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | /api/addresses | Add customer address |
+| GET | /api/addresses | Get customer addresses |
+| GET | /api/addresses/:id | Get address details |
+| PUT | /api/addresses/:id | Update address |
+| DELETE | /api/addresses/:id | Delete address |
+
+### Booking Management
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | /api/bookings | Create a booking |
+| GET | /api/bookings | Get user bookings |
+| GET | /api/bookings/:id | Get booking details |
+| PATCH | /api/bookings/:id/status | Update booking status |
+| PATCH | /api/bookings/:id/cancel | Cancel booking |
+| GET | /api/providers/bookings | Get provider bookings |
+
+### Payment Management
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | /api/payments | Create payment |
+| GET | /api/payments | Get payment history |
+| GET | /api/payments/:id | Get payment details |
+| GET | /api/payments/booking/:bookingId | Get booking payment |
+
+### Complaint Management
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | /api/complaints | Raise a complaint |
+| GET | /api/complaints | Get user complaints |
+| GET | /api/complaints/:id | Get complaint details |
+| PATCH | /api/complaints/:id/status | Update complaint status |
+
+### Notification Management
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | /api/notifications | Get user notifications |
+| GET | /api/notifications/unread | Get unread notifications |
+| PATCH | /api/notifications/:id/read | Mark notification as read |
+| PATCH | /api/notifications/read-all | Mark all notifications as read |
+| DELETE | /api/notifications/:id | Delete notification |
+
+### Admin Management
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | /api/admin/dashboard | Get dashboard statistics |
+| GET | /api/admin/customers | Get all customers |
+| GET | /api/admin/providers | Get all providers |
+| GET | /api/admin/services | Get all services |
+| GET | /api/admin/bookings | Get all bookings |
+| GET | /api/admin/payments | Get all payments |
+| GET | /api/admin/complaints | Get all complaints |
+| PATCH | /api/admin/providers/:id/verify | Verify provider |
+| PATCH | /api/admin/complaints/:id/status | Resolve complaint |
+
+
 ## Installation and Setup
 
 ### 1. Clone the Repository
