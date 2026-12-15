@@ -1,8 +1,8 @@
 
 import { useParams, Link, useSearchParams, useNavigate } from "react-router-dom";
 
-import { services } from "../../data/services";
-import { categories } from "../../data/categories";
+import { useCatalog } from "../../context/CatalogContext";
+import FeedbackState from "../../components/FeedbackState";
 
 import ServiceListingCard from "../../components/ServiceListingCard";
 import { useServiceArea } from "../../context/ServiceAreaContext";
@@ -12,6 +12,7 @@ function Services() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { selectedLocation } = useServiceArea();
+  const { services, categories, loading, error, reloadCatalog } = useCatalog();
   const searchTerm = searchParams.get("search") || "";
   const selectedCategory = categorySlug || "all";
   const selectedSubcategory = subcategorySlug || "all";
@@ -60,6 +61,21 @@ function Services() {
     const query = searchParams.toString();
 
     navigate(query ? `${pathname}?${query}` : pathname);
+  }
+
+
+  if (loading || error) {
+    return (
+      <div className="container py-5">
+        <FeedbackState
+          type={loading ? "loading" : "error"}
+          title={loading ? "Loading services..." : "Could not load services"}
+          message={loading ? "Fetching the latest services and prices." : error}
+          actionLabel={error ? "Try again" : undefined}
+          onAction={error ? reloadCatalog : undefined}
+        />
+      </div>
+    );
   }
 
   return (

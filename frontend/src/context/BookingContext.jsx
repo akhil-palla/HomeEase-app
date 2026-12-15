@@ -1,166 +1,183 @@
-import { createContext, useContext, useState } from "react";
-import { services } from "../data/services";
-import { formatISTDateTime, getISTDateISO } from "../utils/formatters";
+// Bookings for whoever is logged in, loaded from the backend.
+//
+//   Customer -> GET /api/bookings/my
+//   Provider -> GET /api/bookings/open  (new requests anyone can accept)
+//             + GET /api/bookings/assigned (jobs this provider accepted)
+//   Admin    -> GET /api/admin/bookings
+//
+// Each booking is reshaped to the fields the dashboards already used
+// (id, service, amountInr, date, time, status, payment, ...).
 
-const BOOKINGS_STORAGE_KEY = "homeease_demo_bookings_v1";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { api } from "../services/api";
+import { useAuth } from "./AuthContext";
+import {
+  formatISTDateTime,
+  getISTDateISO,
+  IST_TIME_SLOTS,
+} from "../utils/formatters";
 
-function findServiceMeta(slug) {
-  return services.find((item) => item.slug === slug) || services[0];
+// "10:00 AM – 11:00 AM IST" -> "10:00" (what the backend expects)
+export function slotLabelToStartTime(label) {
+  const match = /^(\d{1,2}):(\d{2})\s*(AM|PM)/i.exec(label || "");
+  if (!match) return "";
+  let hours = Number(match[1]) % 12;
+  if (match[3].toUpperCase() === "PM") hours += 12;
+  return `${String(hours).padStart(2, "0")}:${match[2]}`;
 }
 
-const INITIAL_BOOKINGS = [
-  {
-    id: "HE-1001",
-    customer: "Rahul Sharma",
-    customerEmail: "customer@homeease.demo",
-    customerAvatar: "/images/avatars/customer.jpg",
-    provider: "Arjun Kumar",
-    providerAvatar: "/images/avatars/provider.jpg",
-    serviceSlug: "full-home-cleaning",
-    service: "Full Home Cleaning",
-    image: findServiceMeta("full-home-cleaning").image,
-    amountInr: 1499,
-    date: getISTDateISO(),
-    time: "10:00 AM – 11:00 AM IST",
-    address: "Madhapur, Hyderabad",
-    city: "Hyderabad",
-    status: "Pending",
-    payment: "Pending",
-    createdAtIST: "03 Dec 2026, 09:15 AM IST",
-  },
-  {
-    id: "HE-1002",
-    customer: "Priya Reddy",
-    customerEmail: "priya@example.com",
-    customerAvatar: "/images/avatars/customer.jpg",
-    provider: "Ravi Kumar",
-    providerAvatar: "/images/avatars/provider.jpg",
-    serviceSlug: "bathroom-cleaning",
-    service: "Bathroom Cleaning",
-    image: findServiceMeta("bathroom-cleaning").image,
-    amountInr: 599,
-    date: getISTDateISO(),
-    time: "02:00 PM – 03:00 PM IST",
-    address: "Kondapur, Hyderabad",
-    city: "Hyderabad",
-    status: "Accepted",
-    payment: "Paid",
-    createdAtIST: "03 Dec 2026, 10:30 AM IST",
-  },
-  {
-    id: "HE-1003",
-    customer: "Kiran Kumar",
-    customerEmail: "kiran@example.com",
-    customerAvatar: "/images/avatars/customer.jpg",
-    provider: "Arjun Kumar",
-    providerAvatar: "/images/avatars/provider.jpg",
-    serviceSlug: "kitchen-cleaning",
-    service: "Kitchen Cleaning",
-    image: findServiceMeta("kitchen-cleaning").image,
-    amountInr: 799,
-    date: getISTDateISO(),
-    time: "11:00 AM – 12:00 PM IST",
-    address: "Gachibowli, Hyderabad",
-    city: "Hyderabad",
-    status: "Completed",
-    payment: "Paid",
-    createdAtIST: "02 Dec 2026, 04:45 PM IST",
-  },
-  {
-    id: "HE-1004",
-    customer: "Rahul Sharma",
-    customerEmail: "customer@homeease.demo",
-    customerAvatar: "/images/avatars/customer.jpg",
-    provider: "Arjun Kumar",
-    providerAvatar: "/images/avatars/provider.jpg",
-    serviceSlug: "ac-repair",
-    service: "AC Repair",
-    image: findServiceMeta("ac-repair").image,
-    amountInr: 499,
-    date: getISTDateISO(),
-    time: "04:00 PM – 05:00 PM IST",
-    address: "Banjara Hills, Hyderabad",
-    city: "Hyderabad",
-    status: "Completed",
-    payment: "Paid",
-    createdAtIST: "01 Dec 2026, 01:20 PM IST",
-  },
-];
-
-function loadBookings() {
-  try {
-    const raw = localStorage.getItem(BOOKINGS_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : INITIAL_BOOKINGS;
-  } catch {
-    return INITIAL_BOOKINGS;
-  }
+// "10:00:00" -> "10:00 AM – 11:00 AM IST"
+function startTimeToSlotLabel(startTime) {
+  const start = String(startTime || "").slice(0, 5);
+  return (
+    IST_TIME_SLOTS.find((label) => slotLabelToStartTime(label) === start) ||
+    `${start} IST`
+  );
 }
 
-function persistBookings(bookings) {
-  try {
-    localStorage.setItem(BOOKINGS_STORAGE_KEY, JSON.stringify(bookings));
-  } catch {
-    // Ignore storage issues
+// The backend says "Successful"; the dashboards show "Paid"
+const PAYMENT_LABELS = { Successful: "Paid" };
+
+export function toFrontendBooking(apiBooking) {
+  return {
+    id: apiBooking.booking_code || `HE-${apiBooking.booking_id}`,
+    bookingId: apiBooking.booking_id,
+    customer: apiBooking.customer_name || apiBooking.contact_name,
+    customerEmail: apiBooking.customer_email,
+    customerPhone: apiBooking.contact_phone,
+    customerAvatar: "/images/avatars/customer.jpg",
+    provider: apiBooking.provider_name || "Not assigned yet",
+    providerPhone: apiBooking.provider_phone,
+    providerAvatar: "/images/avatars/provider.jpg",
+    isAssigned: Boolean(apiBooking.provider_id),
+    serviceSlug: apiBooking.service_slug,
+    service: apiBooking.service_name,
+    image: apiBooking.service_image,
+    amountInr: Number(apiBooking.total_amount) || 0,
+    date: getISTDateISO(new Date(apiBooking.booking_date)),
+    time: startTimeToSlotLabel(apiBooking.start_time),
+    address: apiBooking.address_text,
+    city: apiBooking.city,
+    status: apiBooking.status,
+    payment: PAYMENT_LABELS[apiBooking.payment_status] || apiBooking.payment_status || "Pending",
+    instructions: apiBooking.special_instructions,
+    createdAtIST: formatISTDateTime(apiBooking.created_at),
+  };
+}
+
+async function fetchBookingsFor(role) {
+  if (role === "Customer") {
+    const data = await api.get("/api/bookings/my");
+    return data.bookings;
   }
+  if (role === "Provider") {
+    const [open, assigned] = await Promise.all([
+      api.get("/api/bookings/open"),
+      api.get("/api/bookings/assigned"),
+    ]);
+    return [...open.bookings, ...assigned.bookings];
+  }
+  if (role === "Admin") {
+    const data = await api.get("/api/admin/bookings?limit=100");
+    return data.bookings;
+  }
+  return [];
 }
 
 const BookingContext = createContext(null);
 
 export function BookingProvider({ children }) {
-  const [bookings, setBookings] = useState(() => loadBookings());
+  const { currentUser } = useAuth();
+  const role = currentUser?.role;
 
-  function addBooking(bookingInput) {
-    const serviceMeta = findServiceMeta(bookingInput.serviceSlug);
-    const newBooking = {
-      id: `HE-${1005 + bookings.length}`,
-      customer: bookingInput.fullName,
-      customerEmail: bookingInput.customerEmail || "customer@homeease.demo",
-      customerAvatar: "/images/avatars/customer.jpg",
-      provider: bookingInput.provider || "Arjun Kumar",
-      providerAvatar: "/images/avatars/provider.jpg",
-      serviceSlug: serviceMeta.slug,
-      service: serviceMeta.name,
-      image: serviceMeta.image,
-      amountInr: serviceMeta.priceInr,
-      date: bookingInput.appointmentDate,
-      time: bookingInput.appointmentTime,
-      address: `${bookingInput.address}, ${bookingInput.city}`,
-      city: bookingInput.city,
-      status: "Pending",
-      payment: "Pending",
-      createdAtIST: formatISTDateTime(new Date()),
-    };
+  const [bookings, setBookings] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-    setBookings((previous) => {
-      const updated = [newBooking, ...previous];
-      persistBookings(updated);
-      return updated;
+  const refreshBookings = useCallback(async () => {
+    if (!role) {
+      setBookings([]);
+      return;
+    }
+    setLoading(true);
+    setError("");
+    try {
+      const list = await fetchBookingsFor(role);
+      // newest first, and no duplicates
+      const unique = [...new Map(list.map((b) => [b.booking_id, b])).values()];
+      unique.sort((a, b) => b.booking_id - a.booking_id);
+      setBookings(unique.map(toFrontendBooking));
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [role]);
+
+  // Reload whenever a different user logs in (or logs out)
+  const userId = currentUser?.id;
+  useEffect(() => {
+    refreshBookings();
+  }, [refreshBookings, userId]);
+
+  // Customer: POST /api/bookings. Throws an Error with the backend's message on failure.
+  async function addBooking(bookingInput) {
+    const data = await api.post("/api/bookings", {
+      service_slug: bookingInput.serviceSlug,
+      booking_date: bookingInput.appointmentDate,
+      start_time: slotLabelToStartTime(bookingInput.appointmentTime),
+      contact_name: bookingInput.fullName.trim(),
+      contact_phone: bookingInput.phone,
+      address_text: [bookingInput.address.trim(), bookingInput.state, bookingInput.postalCode]
+        .filter(Boolean)
+        .join(", "),
+      city: bookingInput.city.trim(),
+      special_instructions: bookingInput.instructions?.trim() || undefined,
     });
-
-    return newBooking;
+    const booking = toFrontendBooking(data.booking);
+    setBookings((previous) => [booking, ...previous]);
+    return booking;
   }
 
-  function updateBookingStatus(id, newStatus) {
-    setBookings((previous) => {
-      const updated = previous.map((booking) =>
-        booking.id === id
-          ? {
-              ...booking,
-              status: newStatus,
-              payment: newStatus === "Completed" ? "Paid" : booking.payment,
-            }
-          : booking
-      );
-      persistBookings(updated);
-      return updated;
+  // Customer: PATCH /api/bookings/:id/cancel
+  async function cancelBooking(bookingId, reason = "") {
+    await api.patch(`/api/bookings/${bookingId}/cancel`, {
+      cancel_reason: reason || undefined,
     });
+    await refreshBookings();
+  }
+
+  // Customer: POST /api/payments (simulated payment)
+  async function payForBooking(bookingId, paymentMethod = "UPI") {
+    await api.post("/api/payments", {
+      booking_id: bookingId,
+      payment_method: paymentMethod,
+    });
+    await refreshBookings();
+  }
+
+  // Provider: accept / reject / start / complete
+  async function updateBookingStatus(bookingId, newStatus) {
+    if (newStatus === "Accepted") {
+      await api.patch(`/api/bookings/${bookingId}/accept`);
+    } else if (newStatus === "Rejected") {
+      await api.patch(`/api/bookings/${bookingId}/reject`);
+    } else {
+      await api.patch(`/api/bookings/${bookingId}/status`, { status: newStatus });
+    }
+    await refreshBookings();
   }
 
   return (
     <BookingContext.Provider
       value={{
         bookings,
+        loading,
+        error,
+        refreshBookings,
         addBooking,
+        cancelBooking,
+        payForBooking,
         updateBookingStatus,
       }}
     >

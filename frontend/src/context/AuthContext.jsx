@@ -1,40 +1,7 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
+import { api, getToken, LOGOUT_EVENT, setToken } from "../services/api";
 
 const STORAGE_KEY = "homeease_current_user";
-
-const INITIAL_DEMO_USERS = [
-  {
-    id: "demo-customer",
-    fullName: "Rahul Sharma",
-    email: "customer@homeease.demo",
-    phone: "9876501234",
-    role: "Customer",
-    city: "Hyderabad",
-    avatar: "/images/avatars/customer.jpg",
-    demoPassword: "Customer@123",
-  },
-  {
-    id: "demo-provider",
-    fullName: "Arjun Kumar",
-    email: "provider@homeease.demo",
-    phone: "9876543210",
-    role: "Provider",
-    city: "Hyderabad",
-    specialty: "Home Cleaning & Appliance Care",
-    avatar: "/images/avatars/provider.jpg",
-    demoPassword: "Provider@123",
-  },
-  {
-    id: "demo-admin",
-    fullName: "HomeEase Admin",
-    email: "admin@homeease.demo",
-    phone: "9999999999",
-    role: "Admin",
-    city: "Hyderabad",
-    avatar: "/images/avatars/admin.svg",
-    demoPassword: "Admin@123",
-  },
-];
 
 export const ROLE_AVATARS = {
   Customer: "/images/avatars/customer.jpg",
@@ -93,107 +60,111 @@ function saveStoredUser(user) {
   }
 }
 
+// The backend uses snake_case and lowercase roles ("customer");
+// the pages use camelCase and capitalised roles ("Customer").
+function capitalise(word = "") {
+  return word.charAt(0).toUpperCase() + word.slice(1);
+}
+
+export function toFrontendUser(apiUser) {
+  const role = capitalise(apiUser.role);
+  return {
+    id: apiUser.user_id,
+    fullName: apiUser.full_name,
+    email: apiUser.email,
+    phone: apiUser.phone,
+    role,
+    city: apiUser.city || "Hyderabad",
+    avatar: apiUser.avatar_url || ROLE_AVATARS[role],
+  };
+}
+
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [currentUser, setCurrentUser] = useState(() => loadStoredUser());
-  const [demoUsers, setDemoUsers] = useState(INITIAL_DEMO_USERS);
+  // Show the saved user straight away (no flicker), then confirm the token below
+  const [currentUser, setCurrentUser] = useState(() =>
+    getToken() ? loadStoredUser() : null
+  );
 
-  function setAuthenticatedUser(user) {
-    const safeUser = { ...user };
-    delete safeUser.demoPassword;
-    setCurrentUser(safeUser);
-    saveStoredUser(safeUser);
-    return safeUser;
+  function setAuthenticatedUser(apiUser, token) {
+    const user = toFrontendUser(apiUser);
+    if (token) setToken(token);
+    setCurrentUser(user);
+    saveStoredUser(user);
+    return user;
   }
 
-  function registerUser(userData) {
-    const normalizedEmail = userData.email.trim().toLowerCase();
-
-    const existingUser = demoUsers.find(
-      (user) => user.email === normalizedEmail
-    );
-
-    if (existingUser) {
-      return {
-        success: false,
-        message: "An account with this email already exists.",
-      };
-    }
-
-    const assignedRole =
-      userData.role === "Provider" ? "Provider" : "Customer";
-
-    const newUser = {
-      id: `user-${Date.now()}`,
-      fullName: userData.fullName.trim(),
-      email: normalizedEmail,
-      phone: userData.phone,
-      role: assignedRole,
-      city: userData.city || "Hyderabad",
-      avatar: ROLE_AVATARS[assignedRole],
-    };
-
-    setDemoUsers((previousUsers) => [
-      ...previousUsers,
-      {
-        ...newUser,
-        demoPassword: userData.password,
-      },
-    ]);
-
-    const safeUser = setAuthenticatedUser(newUser);
-
-    return {
-      success: true,
-      user: safeUser,
-      message: "Registration successful.",
-    };
+  function logoutUser() {
+    setToken(null);
+    setCurrentUser(null);
+    saveStoredUser(null);
   }
 
-  function loginUser(email, password, expectedRole = null) {
-    const normalizedEmail = email.trim().toLowerCase();
+  // On page load: ask the backend who the token belongs to (GET /api/auth/me).
+  // If the token expired or the account was deactivated, this logs the user out.
+  useEffect(() => {
+    if (!getToken()) return;
+    api
+      .get("/api/auth/me")
+      .then((data) => setAuthenticatedUser(data.user))
+      .catch(() => {
+        // a 401 already fired LOGOUT_EVENT; other errors (server down) keep the saved user
+      });
+  }, []);
 
-    const user = demoUsers.find(
-      (item) =>
-        item.email === normalizedEmail &&
-        item.demoPassword === password
-    );
+  // api.js fires this event whenever the backend answers 401
+  useEffect(() => {
+    window.addEventListener(LOGOUT_EVENT, logoutUser);
+    return () => window.removeEventListener(LOGOUT_EVENT, logoutUser);
+  }, []);
 
-    if (!user) {
-      return {
-        success: false,
-        message: "Invalid email or password.",
-      };
+  // POST /api/auth/register
+  async function registerUser(userData) {
+    try {
+      const data = await api.post("/api/auth/register", {
+        full_name: userData.fullName.trim(),
+        email: userData.email.trim().toLowerCase(),
+        phone: userData.phone,
+        password: userData.password,
+        role: userData.role === "Provider" ? "provider" : "customer",
+      });
+      const user = setAuthenticatedUser(data.user, data.token);
+      return { success: true, user, message: data.message };
+    } catch (error) {
+      return { success: false, message: error.message };
     }
+  }
 
-    if (expectedRole && user.role !== expectedRole) {
-      return {
-        success: false,
-        message: `This account belongs to ${user.role}. Please select the ${user.role} login tab.`,
-      };
+  // POST /api/auth/login
+  async function loginUser(email, password, expectedRole = null) {
+    try {
+      const data = await api.post("/api/auth/login", {
+        email: email.trim().toLowerCase(),
+        password,
+      });
+
+      const role = capitalise(data.user.role);
+      if (expectedRole && role !== expectedRole) {
+        return {
+          success: false,
+          message: `This account belongs to ${role}. Please select the ${role} login tab.`,
+        };
+      }
+
+      const user = setAuthenticatedUser(data.user, data.token);
+      return { success: true, user, message: data.message };
+    } catch (error) {
+      return { success: false, message: error.message };
     }
-
-    const safeUser = setAuthenticatedUser(user);
-
-    return {
-      success: true,
-      user: safeUser,
-      message: "Login successful.",
-    };
   }
 
   function loginAsDemoRole(role) {
     const preset = DEMO_LOGIN_PRESETS[role];
     if (!preset) {
-      return { success: false, message: "Unknown role." };
+      return Promise.resolve({ success: false, message: "Unknown role." });
     }
     return loginUser(preset.email, preset.password, preset.role);
-  }
-
-  function logoutUser() {
-    setCurrentUser(null);
-    saveStoredUser(null);
   }
 
   return (
