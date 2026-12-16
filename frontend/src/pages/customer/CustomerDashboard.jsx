@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import FeedbackState from "../../components/FeedbackState";
 import { ROLE_AVATARS, useAuth } from "../../context/AuthContext";
 import { useBookings } from "../../context/BookingContext";
-import { services } from "../../data/services";
+import { useCatalog } from "../../context/CatalogContext";
 import {
   ensureISTLabel,
   formatINRWithCode,
@@ -11,18 +13,46 @@ import {
 
 function CustomerDashboard() {
   const { currentUser } = useAuth();
-  const { bookings } = useBookings();
+  const {
+    bookings,
+    loading,
+    error,
+    refreshBookings,
+    cancelBooking,
+    payForBooking,
+  } = useBookings();
+  const { services } = useCatalog();
+  const [busyId, setBusyId] = useState(null);
+  const [actionError, setActionError] = useState("");
 
-  const customerBookings = bookings.filter(
-    (booking) =>
-      booking.customerEmail?.toLowerCase() === currentUser.email?.toLowerCase() ||
-      booking.customer?.toLowerCase() === currentUser.fullName?.toLowerCase()
-  );
+  // GET /api/bookings/my already returns only this customer's bookings
+  const visibleBookings = bookings;
 
-  const visibleBookings =
-    customerBookings.length > 0 ? customerBookings : bookings.slice(0, 2);
+  async function runAction(booking, action) {
+    setActionError("");
+    setBusyId(booking.bookingId);
+    try {
+      await action();
+    } catch (err) {
+      setActionError(`${booking.id}: ${err.message}`);
+    } finally {
+      setBusyId(null);
+    }
+  }
 
-  const totalSpentInr = visibleBookings.reduce(
+  function handleCancel(booking) {
+    if (!window.confirm(`Cancel booking ${booking.id}?`)) return;
+    runAction(booking, () => cancelBooking(booking.bookingId));
+  }
+
+  function handlePay(booking) {
+    runAction(booking, () => payForBooking(booking.bookingId, "UPI"));
+  }
+
+  // Cancelled and rejected bookings are not counted in the total
+  const totalSpentInr = visibleBookings
+    .filter((item) => !["Cancelled", "Rejected"].includes(item.status))
+    .reduce(
     (sum, item) => sum + (Number(item.amountInr) || 0),
     0
   );
@@ -104,6 +134,30 @@ function CustomerDashboard() {
           </Link>
         </div>
 
+        {actionError && <p className="error">{actionError}</p>}
+
+        {loading && bookings.length === 0 && (
+          <FeedbackState type="loading" title="Loading your bookings..." message="Fetching your bookings." />
+        )}
+
+        {error && (
+          <FeedbackState
+            type="error"
+            title="Could not load your bookings"
+            message={error}
+            actionLabel="Try again"
+            onAction={refreshBookings}
+          />
+        )}
+
+        {!loading && !error && visibleBookings.length === 0 && (
+          <FeedbackState
+            type="empty"
+            title="No bookings yet"
+            message="Book your first home service and it will show up here."
+          />
+        )}
+
         <div className="customer-bookings-grid">
           {visibleBookings.map((booking) => (
             <article className="customer-booking-card" key={booking.id}>
@@ -131,6 +185,30 @@ function CustomerDashboard() {
                 <p className="customer-booking-meta">
                   <strong>Provider:</strong> {booking.provider} · {booking.address}
                 </p>
+
+                <div className="d-flex flex-wrap gap-2 mt-2">
+                  {["Accepted", "In Progress", "Completed"].includes(booking.status) &&
+                    booking.payment === "Pending" && (
+                      <button
+                        type="button"
+                        className="btn btn-success btn-sm"
+                        disabled={busyId === booking.bookingId}
+                        onClick={() => handlePay(booking)}
+                      >
+                        Pay {formatINRWithCode(booking.amountInr)} (UPI)
+                      </button>
+                    )}
+                  {["Pending", "Accepted"].includes(booking.status) && (
+                    <button
+                      type="button"
+                      className="btn btn-outline-danger btn-sm"
+                      disabled={busyId === booking.bookingId}
+                      onClick={() => handleCancel(booking)}
+                    >
+                      Cancel Booking
+                    </button>
+                  )}
+                </div>
               </div>
             </article>
           ))}

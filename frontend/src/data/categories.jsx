@@ -1,84 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "./Categories.css";
-import { services } from "./services";
+import { useCatalog } from "../context/CatalogContext";
 
-const categoryMeta = {
-  "home-cleaning": {
-    name: "Home Cleaning",
-    image: "/images/home-cleaning.jpg",
-    description: "Bathroom cleaning, sofa cleaning, floor cleaning and full home care.",
-  },
-  "appliance-repair": {
-    name: "Appliance Repair",
-    image: "/images/Appliance Repair.jpg",
-    description: "AC, refrigerator, washing machine and television repair services.",
-  },
-  electrician: {
-    name: "Electrician",
-    image: "/images/Electrician.jpg",
-    description: "Electrical wiring, ceiling fans, lights and switch installations.",
-  },
-  plumbing: {
-    name: "Plumbing",
-    image: "/images/plumbing.jpg",
-    description: "Tap repair, pipe leakage fixes, bathroom fittings and drainage.",
-  },
-  "salon-spa": {
-    name: "Salon & Spa",
-    image: "/images/Salon & Spa.jpg",
-    description: "At-home haircut, facial and personal grooming services.",
-  },
-  painting: {
-    name: "Painting",
-    image: "/images/painting.jpg",
-    description: "Interior, exterior and decorative wall texture painting.",
-  },
-  carpenter: {
-    name: "Carpenter",
-    image: "/images/carpenter.jpg",
-    description: "Furniture repair, door adjustments and furniture assembly.",
-  },
-};
-
-export const categories = [
-  ...new Set(services.filter((service) => service.active).map((service) => service.categorySlug)),
-].map((slug) => {
-  const meta = categoryMeta[slug];
-  const fallbackName = slug
-    .split("-")
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(" ");
-  const name = meta?.name || fallbackName;
-  const fallbackImage = meta?.image || "/images/default-service.jpg";
-
-  const categoryServices = services.filter(
-    (service) => service.active && service.categorySlug === slug
-  );
-
-  return {
-    id: slug,
-    slug,
-    name,
-    image: fallbackImage,
-    description: meta?.description || `Explore our ${name.toLowerCase()} services.`,
-    subcategories: categoryServices.map((service) => ({
-      id: service.id,
-      name: service.name,
-      slug: service.subcategorySlug || service.slug,
-      serviceSlug: service.slug,
-      categorySlug: service.categorySlug,
-      image: service.image || fallbackImage,
-      description: service.description,
-    })),
-  };
-});
+// Categories now come from the backend (see context/CatalogContext.jsx).
 
 function Categories({ showHeader = true }) {
   const [selectedCategoryId, setSelectedCategoryId] = useState(null);
   const [hasInteracted, setHasInteracted] = useState(false);
   const subcategoriesRef = useRef(null);
   const navigate = useNavigate();
+  const { categories } = useCatalog();
 
   const selectedCategory =
     categories.find((category) => category.id === selectedCategoryId) || null;

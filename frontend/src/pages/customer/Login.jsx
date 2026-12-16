@@ -55,6 +55,7 @@ function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const activePortal =
     ROLE_PORTALS.find((portal) => portal.role === selectedRole) ||
@@ -80,7 +81,7 @@ function Login() {
     navigate(targetDashboard, { replace: true });
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     setError("");
 
@@ -89,11 +90,13 @@ function Login() {
       return;
     }
 
-    const result = loginUser(
+    setSubmitting(true);
+    const result = await loginUser(
       email.trim().toLowerCase(),
       password,
       selectedRole
     );
+    setSubmitting(false);
 
     if (!result.success) {
       setError(result.message);
@@ -103,11 +106,13 @@ function Login() {
     redirectAfterLogin(result.user);
   }
 
-  function handleDemoLogin() {
+  async function handleDemoLogin() {
     setError("");
     setEmail(demoPreset.email);
     setPassword(demoPreset.password);
-    const result = loginAsDemoRole(selectedRole);
+    setSubmitting(true);
+    const result = await loginAsDemoRole(selectedRole);
+    setSubmitting(false);
     if (result.success) {
       redirectAfterLogin(result.user);
     } else {
@@ -209,8 +214,8 @@ function Login() {
               </button>
             </div>
 
-            <button type="submit" className="auth-button">
-              Sign in as {selectedRole}
+            <button type="submit" className="auth-button" disabled={submitting}>
+              {submitting ? "Signing in..." : `Sign in as ${selectedRole}`}
             </button>
           </form>
 
@@ -232,6 +237,7 @@ function Login() {
               type="button"
               className="demo-quick-btn"
               onClick={handleDemoLogin}
+              disabled={submitting}
             >
               Quick Login as {selectedRole}
             </button>

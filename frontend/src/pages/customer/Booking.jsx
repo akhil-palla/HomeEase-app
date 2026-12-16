@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { services } from "../../data/services";
+import { useCatalog } from "../../context/CatalogContext";
+import FeedbackState from "../../components/FeedbackState";
 import { useAuth } from "../../context/AuthContext";
 import { useBookings } from "../../context/BookingContext";
 import { useServiceArea } from "../../context/ServiceAreaContext";
@@ -17,6 +18,8 @@ function Booking() {
   const { currentUser } = useAuth();
   const { addBooking } = useBookings();
   const { selectedLocation } = useServiceArea();
+
+  const { services, loading: catalogLoading, error: catalogError, reloadCatalog } = useCatalog();
 
   const service = services.find(
     (item) => item.slug === serviceSlug
@@ -38,6 +41,22 @@ function Booking() {
 
   const [errors, setErrors] = useState({});
   const [createdBooking, setCreatedBooking] = useState(null);
+  const [submitError, setSubmitError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  if (catalogLoading || catalogError) {
+    return (
+      <div className="container py-5">
+        <FeedbackState
+          type={catalogLoading ? "loading" : "error"}
+          title={catalogLoading ? "Loading service..." : "Could not load this service"}
+          message={catalogLoading ? "Fetching service details." : catalogError}
+          actionLabel={catalogError ? "Try again" : undefined}
+          onAction={catalogError ? reloadCatalog : undefined}
+        />
+      </div>
+    );
+  }
 
   if (!service || !service.active) {
     return (
@@ -107,20 +126,34 @@ function Booking() {
     return Object.keys(newErrors).length === 0;
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
+    setSubmitError("");
 
     if (!validateForm()) {
       setCreatedBooking(null);
       return;
     }
 
-    const bookingRecord = addBooking({
-      ...formData,
-      serviceSlug: service.slug,
-      customerEmail: currentUser?.email,
-    });
-    setCreatedBooking(bookingRecord);
+    // Only customers can book (providers and admins get a clear message)
+    if (currentUser?.role !== "Customer") {
+      setSubmitError("Please log in with a Customer account to book a service.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const bookingRecord = await addBooking({
+        ...formData,
+        serviceSlug: service.slug,
+      });
+      setCreatedBooking(bookingRecord);
+    } catch (error) {
+      // e.g. "This time slot has already passed" or "Service not found"
+      setSubmitError(error.message);
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   if (createdBooking) {
@@ -153,8 +186,8 @@ function Booking() {
         </div>
 
         <p className="demo-note">
-          Frontend session: This booking is now visible in the Customer, Provider,
-          and Admin dashboards.
+          Saved to HomeEase. You can track it in your dashboard, and providers can
+          now see and accept it.
         </p>
 
         <div className="d-flex flex-wrap justify-content-center gap-3">
@@ -317,8 +350,12 @@ function Booking() {
             </p>
           </section>
 
-          <button type="submit" className="booking-button">
-            Confirm Booking ({formatINRWithCode(service.priceInr)})
+          {submitError && <p className="error">{submitError}</p>}
+
+          <button type="submit" className="booking-button" disabled={submitting}>
+            {submitting
+              ? "Booking..."
+              : `Confirm Booking (${formatINRWithCode(service.priceInr)})`}
           </button>
         </form>
 
@@ -342,7 +379,7 @@ function Booking() {
 
           <div className="summary-item">
             <span>Category</span>
-            <strong>{service.categorySlug}</strong>
+            <strong>{service.categoryName || service.categorySlug}</strong>
           </div>
 
           <div className="summary-item">
